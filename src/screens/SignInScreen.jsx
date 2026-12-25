@@ -36,6 +36,7 @@ export default function SignInScreen({
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
+  const [confirmed18Plus, setConfirmed18Plus] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
   const [error, setError] = useState(null)
@@ -79,6 +80,10 @@ export default function SignInScreen({
       setError('Supabase is not configured yet. Please check your local settings.')
       return
     }
+    if (!confirmed18Plus) {
+      setError('Please confirm that you are 18 years old or older to create an account.')
+      return
+    }
     if (password.length < 6) {
       setError('Please choose a password with at least 6 characters.')
       return
@@ -90,6 +95,7 @@ export default function SignInScreen({
       options: {
         data: {
           display_name: displayName.trim() || undefined,
+          age_confirmed_18_plus: true,
         },
         emailRedirectTo: window.location.origin,
       },
@@ -402,6 +408,39 @@ export default function SignInScreen({
                 minLength={6}
               />
             </div>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.6rem',
+                marginBottom: '1rem',
+                fontSize: '0.92rem',
+                color: 'var(--text)',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                className="toggle-checkbox"
+                style={{ marginTop: '0.15rem' }}
+                checked={confirmed18Plus}
+                onChange={(e) => setConfirmed18Plus(e.target.checked)}
+                required
+              />
+              <span>
+                I confirm that I am <strong>18 years old or older</strong> and have read the{' '}
+                <button
+                  type="button"
+                  className="text-link-btn"
+                  style={{ fontSize: 'inherit', padding: 0 }}
+                  onClick={() => onNavigate('privacy')}
+                >
+                  Privacy Notice
+                </button>
+                .
+              </span>
+            </label>
 
             <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
               {busy ? 'Creating account...' : 'Create account'}
