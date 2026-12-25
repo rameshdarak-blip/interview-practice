@@ -31,6 +31,11 @@ export default function HomeScreen({ onNavigate }) {
             Open Dashboard
           </button>
         </div>
+        <div className="trust-strip">
+          <span>🔒 Private resume storage</span>
+          <span>✦ Tailored AI coaching</span>
+          <span>📈 Track every attempt</span>
+        </div>
       </section>
 
       <div className="grid-3">

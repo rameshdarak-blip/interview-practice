@@ -179,7 +179,9 @@ export default function Layout({
         </aside>
 
         <main className="main-content">
-          <div className="page-container">{children}</div>
+          <div className="page-container" key={currentScreen}>
+            {children}
+          </div>
         </main>
       </div>
 

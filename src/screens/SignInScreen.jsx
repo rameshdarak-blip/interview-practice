@@ -253,7 +253,7 @@ export default function SignInScreen({
   }
 
   return (
-    <div>
+    <div className="auth-shell">
       <header className="page-header">
         <span className="page-eyebrow">Account</span>
         <h1>

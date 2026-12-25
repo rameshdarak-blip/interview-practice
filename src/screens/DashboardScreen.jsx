@@ -144,13 +144,13 @@ export default function DashboardScreen({
       </header>
 
       <div className="grid-3">
-        <div className="card">
+        <div className="card stat-card-indigo">
           <div className="stat-value">{user ? sessions.length : 3}</div>
           <div className="stat-label">
             {user ? 'Saved sessions' : 'Sample sessions completed'}
           </div>
         </div>
-        <div className="card">
+        <div className="card stat-card-teal">
           <div className="stat-value">
             {user ? (avgScore !== null ? `${avgScore.toFixed(1)} / 5` : '—') : '8.0'}
           </div>
@@ -158,7 +158,7 @@ export default function DashboardScreen({
             {user ? 'Average feedback score' : 'Average score (sample)'}
           </div>
         </div>
-        <div className="card">
+        <div className="card stat-card-amber">
           <div className="stat-value">{user ? totalAttempts : '2 days'}</div>
           <div className="stat-label">
             {user ? 'Submitted attempts' : 'Sample practice streak'}
