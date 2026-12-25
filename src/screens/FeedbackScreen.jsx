@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SAMPLE_FEEDBACK } from '../data/sampleData.js'
 import { supabase } from '../lib/supabase.js'
 
@@ -10,18 +10,94 @@ const DIMENSIONS = [
   { key: 'clarity', label: 'Clarity' },
 ]
 
+function renderDelta(prevVal, currVal) {
+  if (typeof prevVal !== 'number' || typeof currVal !== 'number') return null
+  const diff = currVal - prevVal
+  if (diff > 0) return <span className="delta-up">+{diff}</span>
+  if (diff < 0) return <span className="delta-down">{diff}</span>
+  return <span className="delta-same">=</span>
+}
+
 export default function FeedbackScreen({
   lastAnswerText,
   feedback,
   onUpdateFeedback,
   onNavigate,
   onNextQuestion,
+  onRetryQuestion,
+  user,
 }) {
   const [ratingBusy, setRatingBusy] = useState(false)
   const [ratingNote, setRatingNote] = useState(null)
   const [localSampleRating, setLocalSampleRating] = useState(null)
+  const [compareAttempts, setCompareAttempts] = useState([])
 
   const isRealFeedback = Boolean(feedback && feedback.id && feedback.scores)
+
+  useEffect(() => {
+    if (!isRealFeedback || !user || !supabase || !feedback.answer_id) {
+      setCompareAttempts([])
+      return
+    }
+
+    let cancelled = false
+    const loadLastTwoAttempts = async () => {
+      let questionId = feedback.questionId || null
+      if (!questionId) {
+        const { data: ansRow } = await supabase
+          .from('answers')
+          .select('question_id')
+          .eq('id', feedback.answer_id)
+          .eq('user_id', user.id)
+          .single()
+        questionId = ansRow?.question_id || null
+      }
+      if (!questionId || cancelled) return
+
+      const { data: recentAnswers } = await supabase
+        .from('answers')
+        .select('id, attempt_no, text, updated_at')
+        .eq('question_id', questionId)
+        .eq('user_id', user.id)
+        .eq('is_draft', false)
+        .order('attempt_no', { ascending: false })
+        .limit(2)
+
+      if (!recentAnswers || recentAnswers.length < 2 || cancelled) {
+        setCompareAttempts([])
+        return
+      }
+
+      const ids = recentAnswers.map((a) => a.id)
+      const { data: fbRows } = await supabase
+        .from('feedback')
+        .select('id, answer_id, scores, created_at')
+        .in('answer_id', ids)
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+
+      if (cancelled) return
+
+      const fbByAnswer = {}
+      for (const row of fbRows || []) {
+        if (!fbByAnswer[row.answer_id]) {
+          fbByAnswer[row.answer_id] = row
+        }
+      }
+
+      // Order oldest first so Previous is on the left, Latest is on the right
+      const combined = [...recentAnswers].reverse().map((ans) => ({
+        ...ans,
+        scores: fbByAnswer[ans.id]?.scores || null,
+      }))
+      setCompareAttempts(combined)
+    }
+
+    loadLastTwoAttempts()
+    return () => {
+      cancelled = true
+    }
+  }, [isRealFeedback, user, feedback])
 
   const scores = isRealFeedback
     ? feedback.scores
@@ -112,6 +188,58 @@ export default function FeedbackScreen({
         })}
       </section>
 
+      {compareAttempts.length === 2 && (
+        <section className="card">
+          <h2 style={{ marginBottom: '0.35rem' }}>Compare your last two attempts</h2>
+          <p style={{ marginBottom: '0.9rem' }}>
+            Every submitted attempt is saved so you can see how your answer improved.
+          </p>
+          <div className="grid-2">
+            {compareAttempts.map((attempt, idx) => {
+              const isLatest = idx === 1
+              const prevAttempt = compareAttempts[0]
+              return (
+                <div
+                  key={attempt.id}
+                  style={{
+                    border: `1px solid ${isLatest ? 'var(--primary)' : 'var(--border)'}`,
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '0.9rem',
+                  }}
+                >
+                  <div className="space-between" style={{ marginBottom: '0.5rem' }}>
+                    <strong>
+                      {isLatest ? 'Latest' : 'Previous'} · Attempt {attempt.attempt_no}
+                    </strong>
+                    {isLatest && <span className="badge badge-primary">Current</span>}
+                  </div>
+
+                  {attempt.scores && (
+                    <div>
+                      {DIMENSIONS.map((dim) => {
+                        const val = attempt.scores[dim.key]
+                        const prevVal = prevAttempt?.scores?.[dim.key]
+                        return (
+                          <div className="compare-score-row" key={dim.key}>
+                            <span>{dim.label}</span>
+                            <span className="row-wrap" style={{ gap: '0.45rem' }}>
+                              <strong>{val} / 5</strong>
+                              {isLatest && renderDelta(prevVal, val)}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  <div className="compare-text-box">{attempt.text}</div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
       <div className="grid-2">
         <section className="card">
           <h3>Strengths</h3>
@@ -166,7 +294,7 @@ export default function FeedbackScreen({
         )}
       </section>
 
-      {lastAnswerText && (
+      {lastAnswerText && compareAttempts.length < 2 && (
         <section className="card-muted">
           <h3>Your submitted answer</h3>
           <p style={{ whiteSpace: 'pre-wrap' }}>{lastAnswerText}</p>
@@ -208,15 +336,11 @@ export default function FeedbackScreen({
       </section>
 
       <div className="row-wrap">
-        <button type="button" className="btn btn-primary" onClick={onNextQuestion}>
-          Next question →
+        <button type="button" className="btn btn-primary" onClick={onRetryQuestion}>
+          Retry this question (new attempt)
         </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => onNavigate('practice')}
-        >
-          Revise answer
+        <button type="button" className="btn btn-secondary" onClick={onNextQuestion}>
+          Next question →
         </button>
         <button
           type="button"

@@ -81,6 +81,20 @@ export default function App() {
     }
   }
 
+  const handleRetryCurrentQuestion = () => {
+    const activeQ =
+      sessionQuestions[questionIndex] || PRACTICE_QUESTIONS[questionIndex]
+    if (activeQ?.id) {
+      setAnswers((prev) => ({ ...prev, [activeQ.id]: '' }))
+      try {
+        window.localStorage.removeItem(`ip_draft_${user?.id || 'guest'}_${activeQ.id}`)
+      } catch {
+        // ignore storage errors
+      }
+    }
+    setCurrentScreen('practice')
+  }
+
   const activeQuestionId =
     sessionQuestions[questionIndex]?.id || PRACTICE_QUESTIONS[questionIndex]?.id
   const lastAnswerText =
@@ -144,6 +158,8 @@ export default function App() {
             onUpdateFeedback={setLatestFeedback}
             onNavigate={setCurrentScreen}
             onNextQuestion={handleNextFromFeedback}
+            onRetryQuestion={handleRetryCurrentQuestion}
+            user={user}
           />
         )
       case 'summary':

@@ -64,7 +64,9 @@ export default function PracticeScreen({
   const [saveState, setSaveState] = useState('idle') // 'idle' | 'saving' | 'saved' | 'local'
 
   const inFlightSessionRef = useRef(null)
-  const answerIdsRef = useRef({}) // { [questionId]: answerId }
+  const draftAnswerIdsRef = useRef({}) // { [questionId]: activeDraftAnswerId }
+  const maxAttemptRef = useRef({}) // { [questionId]: highestAttemptNo }
+  const [attemptMeta, setAttemptMeta] = useState({}) // { [questionId]: { submittedCount, nextAttempt } }
   const autosaveTimerRef = useRef(null)
 
   const sessionId = sessionConfig.sessionId
@@ -181,22 +183,35 @@ export default function PracticeScreen({
     const loadLatestAnswer = async () => {
       const { data: rows } = await supabase
         .from('answers')
-        .select('id, text, attempt_no')
+        .select('id, text, attempt_no, is_draft')
         .eq('question_id', currentId)
         .eq('user_id', user.id)
-        .order('updated_at', { ascending: false })
-        .limit(1)
+        .order('attempt_no', { ascending: false })
 
       if (cancelled) return
-      const latest = rows?.[0]
-      if (latest) {
-        answerIdsRef.current[currentId] = latest.id
-        // Keep local draft if it is non-empty and differs from empty remote text
-        if (!localText && !answers[currentId] && latest.text) {
-          onChangeAnswer(currentId, latest.text)
-          writeLocalDraft(user.id, currentId, latest.text)
+      const allRows = rows || []
+      const maxNo = allRows.reduce((max, r) => Math.max(max, r.attempt_no || 0), 0)
+      const submittedCount = allRows.filter((r) => !r.is_draft).length
+      const activeDraft = allRows.find((r) => r.is_draft)
+
+      maxAttemptRef.current[currentId] = maxNo
+      setAttemptMeta((prev) => ({
+        ...prev,
+        [currentId]: {
+          submittedCount,
+          nextAttempt: activeDraft ? activeDraft.attempt_no : maxNo + 1,
+        },
+      }))
+
+      if (activeDraft) {
+        draftAnswerIdsRef.current[currentId] = activeDraft.id
+        if (!localText && !answers[currentId] && activeDraft.text) {
+          onChangeAnswer(currentId, activeDraft.text)
+          writeLocalDraft(user.id, currentId, activeDraft.text)
         }
         setSaveState('saved')
+      } else {
+        delete draftAnswerIdsRef.current[currentId]
       }
     }
 
@@ -211,41 +226,71 @@ export default function PracticeScreen({
     async (questionId, text, isDraft = true) => {
       if (!usingSavedSession || !questionId) return null
 
-      const existingId = answerIdsRef.current[questionId]
-      if (existingId) {
+      const existingDraftId = draftAnswerIdsRef.current[questionId]
+      if (existingDraftId) {
         const { data, error: updateError } = await supabase
           .from('answers')
           .update({ text, is_draft: isDraft })
-          .eq('id', existingId)
+          .eq('id', existingDraftId)
           .eq('user_id', user.id)
-          .select('id')
+          .select('id, attempt_no')
           .single()
 
         if (updateError) {
           setSaveState('local')
           return null
         }
+
+        if (!isDraft) {
+          delete draftAnswerIdsRef.current[questionId]
+          const usedNo = data?.attempt_no || maxAttemptRef.current[questionId] || 1
+          maxAttemptRef.current[questionId] = Math.max(maxAttemptRef.current[questionId] || 0, usedNo)
+          setAttemptMeta((prev) => ({
+            ...prev,
+            [questionId]: {
+              submittedCount: (prev[questionId]?.submittedCount || 0) + 1,
+              nextAttempt: maxAttemptRef.current[questionId] + 1,
+            },
+          }))
+        }
         setSaveState('saved')
-        return data?.id || existingId
+        return data?.id || existingDraftId
       }
 
+      const nextAttemptNo = (maxAttemptRef.current[questionId] || 0) + 1
       const { data, error: insertError } = await supabase
         .from('answers')
         .insert({
           question_id: questionId,
           user_id: user.id,
-          attempt_no: 1,
+          attempt_no: nextAttemptNo,
           text,
           is_draft: isDraft,
         })
-        .select('id')
+        .select('id, attempt_no')
         .single()
 
       if (insertError || !data?.id) {
         setSaveState('local')
         return null
       }
-      answerIdsRef.current[questionId] = data.id
+
+      maxAttemptRef.current[questionId] = Math.max(
+        maxAttemptRef.current[questionId] || 0,
+        data.attempt_no || nextAttemptNo,
+      )
+      if (isDraft) {
+        draftAnswerIdsRef.current[questionId] = data.id
+      } else {
+        delete draftAnswerIdsRef.current[questionId]
+        setAttemptMeta((prev) => ({
+          ...prev,
+          [questionId]: {
+            submittedCount: (prev[questionId]?.submittedCount || 0) + 1,
+            nextAttempt: maxAttemptRef.current[questionId] + 1,
+          },
+        }))
+      }
       setSaveState('saved')
       return data.id
     },
@@ -349,7 +394,7 @@ export default function PracticeScreen({
       return
     }
 
-    onFeedbackReady(data.feedback)
+    onFeedbackReady({ ...data.feedback, questionId: currentId })
     onNavigate('feedback')
   }
 
@@ -514,6 +559,14 @@ export default function PracticeScreen({
           <span className="badge badge-primary">
             {formatTypeLabel(current.type || current.category)}
           </span>
+          {usingSavedSession && attemptMeta[currentId] && (
+            <span className="badge">
+              Attempt {attemptMeta[currentId].nextAttempt}
+              {attemptMeta[currentId].submittedCount > 0
+                ? ` · ${attemptMeta[currentId].submittedCount} saved`
+                : ''}
+            </span>
+          )}
           {current.hint && (
             <button
               type="button"
