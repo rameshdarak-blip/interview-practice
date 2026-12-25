@@ -50,7 +50,7 @@ export default function Layout({
         </button>
 
         <div className="header-actions">
-          {user ? (
+          {user && (
             <>
               <span className="user-pill" title={user.email}>
                 {user.user_metadata?.display_name || user.email}
@@ -59,8 +59,6 @@ export default function Layout({
                 Sign out
               </button>
             </>
-          ) : (
-            <span className="sample-pill">Sample data</span>
           )}
           <button
             type="button"
@@ -84,7 +82,7 @@ export default function Layout({
       </div>
 
       <footer className="app-footer">
-        Interview Practice · Preview build using sample data only (no real accounts or secret keys).
+        Interview Practice · Practice guidance only · No secret keys in browser code.
       </footer>
 
       <nav className="mobile-bottom-bar" aria-label="Quick navigation">
