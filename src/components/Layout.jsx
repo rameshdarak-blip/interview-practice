@@ -123,6 +123,7 @@ export default function Layout({
   currentScreen,
   onNavigate,
   largerText,
+  darkMode,
   user,
   onSignOut,
   children,
@@ -136,7 +137,11 @@ export default function Layout({
   }
 
   return (
-    <div className={`app-shell ${largerText ? 'app-large-text' : ''}`}>
+    <div
+      className={`app-shell ${largerText ? 'app-large-text' : ''} ${
+        darkMode ? 'app-dark' : ''
+      }`}
+    >
       <header className="top-header">
         <button type="button" className="brand-btn" onClick={() => handleNavigate('home')}>
           <span className="brand-mark" aria-hidden="true">IP</span>

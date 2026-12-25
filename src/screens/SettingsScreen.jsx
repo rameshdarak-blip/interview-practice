@@ -255,6 +255,21 @@ export default function SettingsScreen({
               onChange={(e) => update({ largerText: e.target.checked })}
             />
           </label>
+
+          <label className="toggle-row">
+            <div>
+              <strong>Dark mode</strong>
+              <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                Switch to a comfortable deep-slate theme (saved on this device)
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              className="toggle-checkbox"
+              checked={Boolean(settings.darkMode)}
+              onChange={(e) => update({ darkMode: e.target.checked })}
+            />
+          </label>
         </div>
 
         <div className="row-wrap">

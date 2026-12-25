@@ -138,4 +138,5 @@ export const DEFAULT_SETTINGS = {
   showHints: true,
   dailyReminder: false,
   largerText: false,
+  darkMode: false,
 }

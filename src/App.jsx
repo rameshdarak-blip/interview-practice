@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Layout from './components/Layout.jsx'
-import { DEFAULT_SETTINGS, PRACTICE_QUESTIONS } from './data/sampleData.js'
+import { DEFAULT_SETTINGS, PRACTICE_QUESTIONS, SCREENS } from './data/sampleData.js'
 import { supabase } from './lib/supabase.js'
 import HomeScreen from './screens/HomeScreen.jsx'
 import TryOneScreen from './screens/TryOneScreen.jsx'
@@ -13,9 +13,34 @@ import SessionSummaryScreen from './screens/SessionSummaryScreen.jsx'
 import SettingsScreen from './screens/SettingsScreen.jsx'
 import PrivacyScreen from './screens/PrivacyScreen.jsx'
 
+const VALID_SCREEN_IDS = new Set(SCREENS.map((s) => s.id))
+
+function pathToScreen(pathname) {
+  const clean = (pathname || '/').replace(/^\/+|\/+$/g, '')
+  if (!clean) return 'home'
+  return VALID_SCREEN_IDS.has(clean) ? clean : 'home'
+}
+
+function screenToPath(screenId) {
+  return screenId === 'home' ? '/' : `/${screenId}`
+}
+
+function readStoredDarkMode() {
+  try {
+    return window.localStorage.getItem('ip_dark_mode') === 'true'
+  } catch {
+    return false
+  }
+}
+
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState('home')
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [currentScreen, setCurrentScreen] = useState(() =>
+    pathToScreen(window.location.pathname),
+  )
+  const [settings, setSettings] = useState(() => ({
+    ...DEFAULT_SETTINGS,
+    darkMode: readStoredDarkMode(),
+  }))
   const [tryOneAnswer, setTryOneAnswer] = useState('')
   const [sessionConfig, setSessionConfig] = useState({
     role: DEFAULT_SETTINGS.targetRole,
@@ -28,6 +53,39 @@ export default function App() {
   const [answers, setAnswers] = useState({})
   const [user, setUser] = useState(null)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
+
+  // Save dark mode preference locally on this device
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('ip_dark_mode', String(Boolean(settings.darkMode)))
+    } catch {
+      // ignore storage errors
+    }
+  }, [settings.darkMode])
+
+  // Navigate helper that keeps the browser address bar & Back/Forward buttons in sync
+  const navigate = useCallback((screenId, { replace = false } = {}) => {
+    const safeId = VALID_SCREEN_IDS.has(screenId) ? screenId : 'home'
+    setCurrentScreen(safeId)
+
+    const targetPath = screenToPath(safeId)
+    if (window.location.pathname !== targetPath) {
+      if (replace) {
+        window.history.replaceState({ screenId: safeId }, '', targetPath)
+      } else {
+        window.history.pushState({ screenId: safeId }, '', targetPath)
+      }
+    }
+  }, [])
+
+  // Handle browser Back / Forward buttons
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentScreen(pathToScreen(window.location.pathname))
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   useEffect(() => {
     if (!supabase) return undefined
@@ -42,14 +100,14 @@ export default function App() {
       setUser(session?.user ?? null)
       if (event === 'PASSWORD_RECOVERY') {
         setPasswordRecovery(true)
-        setCurrentScreen('sign-in')
+        navigate('sign-in', { replace: true })
       }
     })
 
     return () => {
       subscription.unsubscribe()
     }
-  }, [])
+  }, [navigate])
 
   const handleSignOut = async () => {
     if (supabase) {
@@ -57,7 +115,7 @@ export default function App() {
     }
     setUser(null)
     setPasswordRecovery(false)
-    setCurrentScreen('home')
+    navigate('home')
   }
 
   const handlePracticeAnswerChange = (questionId, text) => {
@@ -68,7 +126,7 @@ export default function App() {
     setQuestionIndex(0)
     setSessionQuestions([])
     setLatestFeedback(null)
-    setCurrentScreen('practice')
+    navigate('practice')
   }
 
   const handleOpenSession = (sessionRow, targetScreen = 'practice') => {
@@ -83,7 +141,7 @@ export default function App() {
     setQuestionIndex(0)
     setSessionQuestions([])
     setLatestFeedback(null)
-    setCurrentScreen(targetScreen)
+    navigate(targetScreen)
   }
 
   const handleOpenQuestionFromSummary = (loadedQuestions, index) => {
@@ -98,16 +156,16 @@ export default function App() {
       })),
     )
     setQuestionIndex(index)
-    setCurrentScreen('practice')
+    navigate('practice')
   }
 
   const handleNextFromFeedback = () => {
     const activeCount = sessionQuestions.length || PRACTICE_QUESTIONS.length
     if (questionIndex + 1 < activeCount) {
       setQuestionIndex((prev) => prev + 1)
-      setCurrentScreen('practice')
+      navigate('practice')
     } else {
-      setCurrentScreen('summary')
+      navigate('summary')
     }
   }
 
@@ -122,7 +180,7 @@ export default function App() {
         // ignore storage errors
       }
     }
-    setCurrentScreen('practice')
+    navigate('practice')
   }
 
   const activeQuestionId =
@@ -133,11 +191,11 @@ export default function App() {
   const renderScreen = () => {
     switch (currentScreen) {
       case 'home':
-        return <HomeScreen onNavigate={setCurrentScreen} />
+        return <HomeScreen onNavigate={navigate} />
       case 'try-one':
         return (
           <TryOneScreen
-            onNavigate={setCurrentScreen}
+            onNavigate={navigate}
             answer={tryOneAnswer}
             onChangeAnswer={setTryOneAnswer}
           />
@@ -145,7 +203,7 @@ export default function App() {
       case 'sign-in':
         return (
           <SignInScreen
-            onNavigate={setCurrentScreen}
+            onNavigate={navigate}
             user={user}
             onSignOut={handleSignOut}
             passwordRecovery={passwordRecovery}
@@ -155,7 +213,7 @@ export default function App() {
       case 'dashboard':
         return (
           <DashboardScreen
-            onNavigate={setCurrentScreen}
+            onNavigate={navigate}
             onOpenSession={handleOpenSession}
             settings={settings}
             user={user}
@@ -167,7 +225,7 @@ export default function App() {
             sessionConfig={sessionConfig}
             onChangeConfig={setSessionConfig}
             onStartSession={handleStartSession}
-            onNavigate={setCurrentScreen}
+            onNavigate={navigate}
             user={user}
           />
         )
@@ -180,7 +238,7 @@ export default function App() {
             answers={answers}
             onChangeAnswer={handlePracticeAnswerChange}
             showHintsDefault={settings.showHints}
-            onNavigate={setCurrentScreen}
+            onNavigate={navigate}
             user={user}
             questions={sessionQuestions}
             onChangeQuestions={setSessionQuestions}
@@ -193,7 +251,7 @@ export default function App() {
             lastAnswerText={lastAnswerText}
             feedback={latestFeedback}
             onUpdateFeedback={setLatestFeedback}
-            onNavigate={setCurrentScreen}
+            onNavigate={navigate}
             onNextQuestion={handleNextFromFeedback}
             onRetryQuestion={handleRetryCurrentQuestion}
             user={user}
@@ -204,8 +262,8 @@ export default function App() {
           <SessionSummaryScreen
             sessionConfig={sessionConfig}
             user={user}
-            onNavigate={setCurrentScreen}
-            onRestart={() => setCurrentScreen('new-session')}
+            onNavigate={navigate}
+            onRestart={() => navigate('new-session')}
             onOpenQuestion={handleOpenQuestionFromSummary}
           />
         )
@@ -214,7 +272,7 @@ export default function App() {
           <SettingsScreen
             settings={settings}
             onChangeSettings={setSettings}
-            onNavigate={setCurrentScreen}
+            onNavigate={navigate}
             user={user}
             onSignOut={handleSignOut}
             onSessionDeleted={(deletedId) => {
@@ -227,17 +285,18 @@ export default function App() {
           />
         )
       case 'privacy':
-        return <PrivacyScreen onNavigate={setCurrentScreen} />
+        return <PrivacyScreen onNavigate={navigate} />
       default:
-        return <HomeScreen onNavigate={setCurrentScreen} />
+        return <HomeScreen onNavigate={navigate} />
     }
   }
 
   return (
     <Layout
       currentScreen={currentScreen}
-      onNavigate={setCurrentScreen}
+      onNavigate={navigate}
       largerText={settings.largerText}
+      darkMode={Boolean(settings.darkMode)}
       user={user}
       onSignOut={handleSignOut}
     >
