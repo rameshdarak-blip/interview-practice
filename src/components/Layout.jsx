@@ -136,6 +136,88 @@ export default function Layout({
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  // Distraction-free full-width landing shell on Home
+  if (currentScreen === 'home') {
+    return (
+      <div
+        className={`landing-shell ${largerText ? 'app-large-text' : ''} ${
+          darkMode ? 'app-dark' : ''
+        }`}
+      >
+        <header className="landing-header">
+          <button type="button" className="brand-btn" onClick={() => handleNavigate('home')}>
+            <span className="brand-mark" aria-hidden="true" style={{ background: 'linear-gradient(135deg, #2b123e, #4b1d6b)' }}>
+              IP
+            </span>
+            <span className="brand-title" style={{ fontSize: '1.2rem', fontWeight: 700 }}>
+              Interview Practice
+            </span>
+          </button>
+
+          <nav className="landing-nav" aria-label="Landing navigation">
+            <button
+              type="button"
+              className="landing-nav-link hide-mobile"
+              onClick={() => {
+                const el = document.getElementById('features')
+                if (el) el.scrollIntoView({ behavior: 'smooth' })
+              }}
+            >
+              Features
+            </button>
+            <button
+              type="button"
+              className="landing-nav-link hide-mobile"
+              onClick={() => handleNavigate('try-one')}
+            >
+              Try Free
+            </button>
+            {user ? (
+              <button
+                type="button"
+                className="landing-nav-cta"
+                onClick={() => handleNavigate('dashboard')}
+              >
+                Dashboard
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="landing-nav-link"
+                  onClick={() => handleNavigate('sign-in')}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  className="landing-nav-cta"
+                  onClick={() => handleNavigate('sign-in')}
+                >
+                  Get Started
+                </button>
+              </>
+            )}
+          </nav>
+        </header>
+
+        <main className="landing-main">{children}</main>
+
+        <footer className="app-footer">
+          Interview Practice · Practice guidance only ·{' '}
+          <button
+            type="button"
+            className="text-link-btn"
+            style={{ fontSize: 'inherit', padding: 0 }}
+            onClick={() => handleNavigate('privacy')}
+          >
+            Privacy Notice
+          </button>
+        </footer>
+      </div>
+    )
+  }
+
   return (
     <div
       className={`app-shell ${largerText ? 'app-large-text' : ''} ${
