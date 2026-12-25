@@ -24,6 +24,7 @@ export default function App() {
   })
   const [questionIndex, setQuestionIndex] = useState(0)
   const [sessionQuestions, setSessionQuestions] = useState([])
+  const [latestFeedback, setLatestFeedback] = useState(null)
   const [answers, setAnswers] = useState({})
   const [user, setUser] = useState(null)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
@@ -66,6 +67,7 @@ export default function App() {
   const handleStartSession = () => {
     setQuestionIndex(0)
     setSessionQuestions([])
+    setLatestFeedback(null)
     setCurrentScreen('practice')
   }
 
@@ -131,12 +133,15 @@ export default function App() {
             user={user}
             questions={sessionQuestions}
             onChangeQuestions={setSessionQuestions}
+            onFeedbackReady={setLatestFeedback}
           />
         )
       case 'feedback':
         return (
           <FeedbackScreen
             lastAnswerText={lastAnswerText}
+            feedback={latestFeedback}
+            onUpdateFeedback={setLatestFeedback}
             onNavigate={setCurrentScreen}
             onNextQuestion={handleNextFromFeedback}
           />

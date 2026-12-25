@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { PRACTICE_QUESTIONS } from '../data/sampleData.js'
 import { supabase } from '../lib/supabase.js'
 
+const MIN_WORDS = 30
+const MAX_WORDS = 600
+
 const TYPE_LABELS = {
   behavioural: 'Behavioural',
   'role-specific': 'Role-specific',
@@ -11,6 +14,32 @@ const TYPE_LABELS = {
 function formatTypeLabel(type) {
   if (!type) return 'General'
   return TYPE_LABELS[type.toLowerCase()] || type
+}
+
+function countWords(text) {
+  const trimmed = (text || '').trim()
+  if (!trimmed) return 0
+  return trimmed.split(/\s+/).length
+}
+
+function getLocalDraftKey(userId, questionId) {
+  return `ip_draft_${userId || 'guest'}_${questionId}`
+}
+
+function readLocalDraft(userId, questionId) {
+  try {
+    return window.localStorage.getItem(getLocalDraftKey(userId, questionId)) || ''
+  } catch {
+    return ''
+  }
+}
+
+function writeLocalDraft(userId, questionId, text) {
+  try {
+    window.localStorage.setItem(getLocalDraftKey(userId, questionId), text)
+  } catch {
+    // ignore quota errors
+  }
 }
 
 export default function PracticeScreen({
@@ -24,12 +53,19 @@ export default function PracticeScreen({
   user,
   questions,
   onChangeQuestions,
+  onFeedbackReady,
 }) {
   const [hintVisible, setHintVisible] = useState(showHintsDefault)
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
+  const [submitError, setSubmitError] = useState(null)
+  const [saveState, setSaveState] = useState('idle') // 'idle' | 'saving' | 'saved' | 'local'
+
   const inFlightSessionRef = useRef(null)
+  const answerIdsRef = useRef({}) // { [questionId]: answerId }
+  const autosaveTimerRef = useRef(null)
 
   const sessionId = sessionConfig.sessionId
   const usingSavedSession = Boolean(sessionId && user && supabase)
@@ -123,8 +159,199 @@ export default function PracticeScreen({
   const total = activeList.length
   const safeIndex = total > 0 ? Math.min(questionIndex, total - 1) : 0
   const current = activeList[safeIndex]
+  const currentId = current?.id
   const progressPercent = total > 0 ? Math.round(((safeIndex + 1) / total) * 100) : 0
-  const currentAnswer = current ? answers[current.id] || '' : ''
+  const currentAnswer = currentId ? answers[currentId] ?? '' : ''
+  const wordCount = countWords(currentAnswer)
+  const wordCountValid = wordCount >= MIN_WORDS && wordCount <= MAX_WORDS
+
+  // Restore saved answer from localStorage and Supabase (never lose an answer)
+  useEffect(() => {
+    if (!currentId) return
+    setSubmitError(null)
+
+    const localText = readLocalDraft(user?.id, currentId)
+    if (!answers[currentId] && localText) {
+      onChangeAnswer(currentId, localText)
+    }
+
+    if (!usingSavedSession) return
+
+    let cancelled = false
+    const loadLatestAnswer = async () => {
+      const { data: rows } = await supabase
+        .from('answers')
+        .select('id, text, attempt_no')
+        .eq('question_id', currentId)
+        .eq('user_id', user.id)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+
+      if (cancelled) return
+      const latest = rows?.[0]
+      if (latest) {
+        answerIdsRef.current[currentId] = latest.id
+        // Keep local draft if it is non-empty and differs from empty remote text
+        if (!localText && !answers[currentId] && latest.text) {
+          onChangeAnswer(currentId, latest.text)
+          writeLocalDraft(user.id, currentId, latest.text)
+        }
+        setSaveState('saved')
+      }
+    }
+
+    loadLatestAnswer()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentId, usingSavedSession, user?.id])
+
+  const persistAnswerToSupabase = useCallback(
+    async (questionId, text, isDraft = true) => {
+      if (!usingSavedSession || !questionId) return null
+
+      const existingId = answerIdsRef.current[questionId]
+      if (existingId) {
+        const { data, error: updateError } = await supabase
+          .from('answers')
+          .update({ text, is_draft: isDraft })
+          .eq('id', existingId)
+          .eq('user_id', user.id)
+          .select('id')
+          .single()
+
+        if (updateError) {
+          setSaveState('local')
+          return null
+        }
+        setSaveState('saved')
+        return data?.id || existingId
+      }
+
+      const { data, error: insertError } = await supabase
+        .from('answers')
+        .insert({
+          question_id: questionId,
+          user_id: user.id,
+          attempt_no: 1,
+          text,
+          is_draft: isDraft,
+        })
+        .select('id')
+        .single()
+
+      if (insertError || !data?.id) {
+        setSaveState('local')
+        return null
+      }
+      answerIdsRef.current[questionId] = data.id
+      setSaveState('saved')
+      return data.id
+    },
+    [usingSavedSession, user],
+  )
+
+  const handleTextChange = (text) => {
+    if (!currentId) return
+    setSubmitError(null)
+    onChangeAnswer(currentId, text)
+    writeLocalDraft(user?.id, currentId, text)
+
+    if (!usingSavedSession) {
+      setSaveState('local')
+      return
+    }
+
+    setSaveState('saving')
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current)
+    }
+    autosaveTimerRef.current = setTimeout(() => {
+      persistAnswerToSupabase(currentId, text, true)
+    }, 1100)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (autosaveTimerRef.current) {
+        clearTimeout(autosaveTimerRef.current)
+      }
+    }
+  }, [])
+
+  const handleSubmit = async () => {
+    setSubmitError(null)
+
+    if (wordCount < MIN_WORDS) {
+      setSubmitError(
+        `Please write at least ${MIN_WORDS} words before submitting (currently ${wordCount}).`,
+      )
+      return
+    }
+    if (wordCount > MAX_WORDS) {
+      setSubmitError(
+        `Please keep your answer at ${MAX_WORDS} words or fewer (currently ${wordCount}).`,
+      )
+      return
+    }
+
+    // Always keep local backup first
+    if (currentId) {
+      writeLocalDraft(user?.id, currentId, currentAnswer)
+    }
+
+    if (!usingSavedSession) {
+      onFeedbackReady(null)
+      onNavigate('feedback')
+      return
+    }
+
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current)
+    }
+
+    setSubmitting(true)
+    const savedAnswerId = await persistAnswerToSupabase(currentId, currentAnswer, false)
+    if (!savedAnswerId) {
+      setSubmitting(false)
+      setSubmitError(
+        'Could not save your answer to the server right now. It is safely backed up on this device — please try again.',
+      )
+      return
+    }
+
+    const { data, error: fnError } = await supabase.functions.invoke('score-answer', {
+      body: { answerId: savedAnswerId },
+    })
+
+    setSubmitting(false)
+
+    if (fnError) {
+      let friendly =
+        'Could not score your answer right now. Your answer is safely saved — please try again.'
+      if (fnError.context && typeof fnError.context.json === 'function') {
+        try {
+          const body = await fnError.context.json()
+          if (body?.error) friendly = body.error
+        } catch {
+          // keep fallback
+        }
+      }
+      setSubmitError(friendly)
+      return
+    }
+
+    if (!data?.feedback) {
+      setSubmitError(
+        'No feedback was returned. Your answer is safely saved — please try again.',
+      )
+      return
+    }
+
+    onFeedbackReady(data.feedback)
+    onNavigate('feedback')
+  }
 
   const handleNext = () => {
     if (safeIndex + 1 < total) {
@@ -221,6 +448,15 @@ export default function PracticeScreen({
     )
   }
 
+  const saveLabel =
+    saveState === 'saving'
+      ? 'Saving draft…'
+      : saveState === 'saved'
+        ? '✓ Saved to your account'
+        : saveState === 'local'
+          ? 'Saved locally on this device'
+          : 'Autosaves as you type'
+
   return (
     <div>
       <header className="page-header">
@@ -230,11 +466,7 @@ export default function PracticeScreen({
             {sessionConfig.company ? ` · ${sessionConfig.company}` : ''}
           </span>
           {usingSavedSession && (
-            <button
-              type="button"
-              className="text-link-btn"
-              onClick={generateQuestions}
-            >
+            <button type="button" className="text-link-btn" onClick={generateQuestions}>
               Regenerate 6 questions
             </button>
           )}
@@ -253,7 +485,9 @@ export default function PracticeScreen({
             Question {safeIndex + 1} of {total}
           </span>
           <span style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-            {current.timeSuggested ? `Suggested time: ${current.timeSuggested}` : 'Saved to session'}
+            {current.timeSuggested
+              ? `Suggested time: ${current.timeSuggested}`
+              : 'Saved to session'}
           </span>
         </div>
         <div className="progress-track" aria-label={`Progress ${progressPercent}%`}>
@@ -310,25 +544,62 @@ export default function PracticeScreen({
         )}
 
         <div className="field" style={{ marginTop: '0.9rem' }}>
-          <label htmlFor="practice-answer">Your answer</label>
+          <div className="space-between" style={{ marginBottom: '0.35rem' }}>
+            <label htmlFor="practice-answer" style={{ marginBottom: 0 }}>
+              Your answer (30 to 600 words)
+            </label>
+            <span className={`char-counter ${wordCountValid ? 'valid' : 'invalid'}`}>
+              {wordCount} / {MAX_WORDS} words
+            </span>
+          </div>
           <textarea
             id="practice-answer"
             className="textarea"
-            placeholder="Write a few bullet points or your full spoken answer..."
+            style={{ minHeight: '190px' }}
+            placeholder="Write your answer here. It autosaves as you type so you never lose your work..."
             value={currentAnswer}
-            onChange={(e) => onChangeAnswer(current.id, e.target.value)}
+            onChange={(e) => handleTextChange(e.target.value)}
+            disabled={submitting}
           />
+          <div className="space-between" style={{ marginTop: '0.4rem' }}>
+            <span
+              className={`save-status ${
+                saveState === 'saved' ? 'saved' : saveState === 'local' ? 'local' : ''
+              }`}
+            >
+              {saveLabel}
+            </span>
+            {!wordCountValid && wordCount > 0 && (
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                {wordCount < MIN_WORDS
+                  ? `${MIN_WORDS - wordCount} more words needed`
+                  : `${wordCount - MAX_WORDS} words over limit`}
+              </span>
+            )}
+          </div>
         </div>
+
+        {submitError && <div className="notice notice-error">{submitError}</div>}
 
         <div className="row-wrap">
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => onNavigate('feedback')}
+            onClick={handleSubmit}
+            disabled={submitting}
           >
-            Get sample feedback
+            {submitting
+              ? 'Scoring your answer...'
+              : usingSavedSession
+                ? 'Submit for feedback'
+                : 'See sample feedback'}
           </button>
-          <button type="button" className="btn btn-secondary" onClick={handleNext}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleNext}
+            disabled={submitting}
+          >
             {safeIndex + 1 < total ? 'Next question →' : 'Finish session →'}
           </button>
           {safeIndex > 0 && (
@@ -336,6 +607,7 @@ export default function PracticeScreen({
               type="button"
               className="btn btn-ghost"
               onClick={() => onChangeQuestionIndex(safeIndex - 1)}
+              disabled={submitting}
             >
               ← Previous
             </button>
