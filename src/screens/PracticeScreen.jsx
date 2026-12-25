@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { PRACTICE_QUESTIONS } from '../data/sampleData.js'
 import { supabase } from '../lib/supabase.js'
 
@@ -29,12 +29,15 @@ export default function PracticeScreen({
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState(null)
+  const inFlightSessionRef = useRef(null)
 
   const sessionId = sessionConfig.sessionId
   const usingSavedSession = Boolean(sessionId && user && supabase)
 
   const generateQuestions = useCallback(async () => {
     if (!usingSavedSession) return
+    if (inFlightSessionRef.current === sessionId) return
+    inFlightSessionRef.current = sessionId
     setError(null)
     setGenerating(true)
 
@@ -42,6 +45,7 @@ export default function PracticeScreen({
       body: { sessionId },
     })
 
+    inFlightSessionRef.current = null
     setGenerating(false)
 
     if (fnError) {
@@ -71,6 +75,7 @@ export default function PracticeScreen({
   useEffect(() => {
     if (!usingSavedSession) return
     if (questions.length > 0 && questions[0]?.session_id === sessionId) return
+    if (inFlightSessionRef.current === sessionId) return
 
     let cancelled = false
     const loadOrGenerate = async () => {
