@@ -25,7 +25,14 @@ function NavList({ currentScreen, onNavigate }) {
   )
 }
 
-export default function Layout({ currentScreen, onNavigate, largerText, children }) {
+export default function Layout({
+  currentScreen,
+  onNavigate,
+  largerText,
+  user,
+  onSignOut,
+  children,
+}) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   const handleNavigate = (screenId) => {
@@ -43,7 +50,18 @@ export default function Layout({ currentScreen, onNavigate, largerText, children
         </button>
 
         <div className="header-actions">
-          <span className="sample-pill">Sample data</span>
+          {user ? (
+            <>
+              <span className="user-pill" title={user.email}>
+                {user.user_metadata?.display_name || user.email}
+              </span>
+              <button type="button" className="menu-toggle" onClick={onSignOut}>
+                Sign out
+              </button>
+            </>
+          ) : (
+            <span className="sample-pill">Sample data</span>
+          )}
           <button
             type="button"
             className="menu-toggle"

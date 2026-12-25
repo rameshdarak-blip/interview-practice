@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import { ROLE_OPTIONS } from '../data/sampleData.js'
 
-export default function SettingsScreen({ settings, onChangeSettings, onNavigate }) {
+export default function SettingsScreen({
+  settings,
+  onChangeSettings,
+  onNavigate,
+  user,
+  onSignOut,
+}) {
   const [savedBanner, setSavedBanner] = useState(false)
 
   const update = (patch) => {
@@ -21,6 +27,32 @@ export default function SettingsScreen({ settings, onChangeSettings, onNavigate 
         <h1>Settings</h1>
         <p>Adjust how Interview Practice looks and feels. Changes apply only inside this preview.</p>
       </header>
+
+      <section className="card">
+        <div className="space-between">
+          <div>
+            <h2>Account</h2>
+            <p>
+              {user
+                ? `Signed in as ${user.email}`
+                : 'You are not signed in yet. Sign in or create an account with email.'}
+            </p>
+          </div>
+          {user ? (
+            <button type="button" className="btn btn-secondary" onClick={onSignOut}>
+              Sign out
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => onNavigate('sign-in')}
+            >
+              Sign in / Sign up
+            </button>
+          )}
+        </div>
+      </section>
 
       <form className="card" onSubmit={handleSave}>
         {savedBanner && (

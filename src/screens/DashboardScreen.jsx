@@ -1,12 +1,17 @@
 import { SAMPLE_RECENT_SESSIONS } from '../data/sampleData.js'
 
-export default function DashboardScreen({ onNavigate, settings }) {
+export default function DashboardScreen({ onNavigate, settings, user }) {
+  const greetingName =
+    user?.user_metadata?.display_name ||
+    (user?.email ? user.email.split('@')[0] : null) ||
+    settings.displayName.split(' ')[0]
+
   return (
     <div>
       <header className="page-header space-between">
         <div>
-          <span className="page-eyebrow">Sample progress</span>
-          <h1>Welcome back, {settings.displayName.split(' ')[0]}</h1>
+          <span className="page-eyebrow">{user ? 'Signed in' : 'Sample progress'}</span>
+          <h1>Welcome back, {greetingName}</h1>
           <p>Focus role: {settings.targetRole}</p>
         </div>
         <button

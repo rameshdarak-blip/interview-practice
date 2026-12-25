@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isSupabaseConfigured, supabase } from '../lib/supabase.js'
 
 function GoogleIcon() {
   return (
@@ -23,103 +24,427 @@ function GoogleIcon() {
   )
 }
 
-export default function SignInScreen({ onNavigate }) {
-  const [email, setEmail] = useState('alex@example.com')
-  const [signedInWith, setSignedInWith] = useState(null)
+export default function SignInScreen({
+  onNavigate,
+  user,
+  onSignOut,
+  passwordRecovery,
+  onClearPasswordRecovery,
+}) {
+  const [mode, setMode] = useState('sign-in') // 'sign-in' | 'sign-up' | 'reset'
+  const [displayName, setDisplayName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState(null)
+  const [error, setError] = useState(null)
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    setSignedInWith(`email (${email || 'guest'})`)
+  const clearAlerts = () => {
+    setMessage(null)
+    setError(null)
   }
 
-  const handleGoogleSignIn = () => {
-    setSignedInWith('Google account (Alex · sample)')
+  const switchMode = (nextMode) => {
+    clearAlerts()
+    setMode(nextMode)
+  }
+
+  const handleSignIn = async (e) => {
+    e.preventDefault()
+    clearAlerts()
+    if (!supabase) {
+      setError('Supabase is not configured yet. Please check your local settings.')
+      return
+    }
+    setBusy(true)
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    })
+    setBusy(false)
+
+    if (signInError) {
+      setError(signInError.message)
+      return
+    }
+    setMessage('Signed in successfully!')
+    onNavigate('dashboard')
+  }
+
+  const handleSignUp = async (e) => {
+    e.preventDefault()
+    clearAlerts()
+    if (!supabase) {
+      setError('Supabase is not configured yet. Please check your local settings.')
+      return
+    }
+    if (password.length < 6) {
+      setError('Please choose a password with at least 6 characters.')
+      return
+    }
+    setBusy(true)
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: {
+          display_name: displayName.trim() || undefined,
+        },
+        emailRedirectTo: window.location.origin,
+      },
+    })
+    setBusy(false)
+
+    if (signUpError) {
+      setError(signUpError.message)
+      return
+    }
+
+    if (data.session) {
+      setMessage('Account created and signed in!')
+      onNavigate('dashboard')
+    } else {
+      setMessage(
+        'Check your email inbox to confirm your account. Once confirmed, come back here to sign in.',
+      )
+      setPassword('')
+    }
+  }
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault()
+    clearAlerts()
+    if (!supabase) {
+      setError('Supabase is not configured yet. Please check your local settings.')
+      return
+    }
+    setBusy(true)
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin,
+    })
+    setBusy(false)
+
+    if (resetError) {
+      setError(resetError.message)
+      return
+    }
+    setMessage('If an account exists for that email, a password reset link is on its way.')
+  }
+
+  const handleUpdatePassword = async (e) => {
+    e.preventDefault()
+    clearAlerts()
+    if (newPassword.length < 6) {
+      setError('Please choose a new password with at least 6 characters.')
+      return
+    }
+    setBusy(true)
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: newPassword,
+    })
+    setBusy(false)
+
+    if (updateError) {
+      setError(updateError.message)
+      return
+    }
+    setNewPassword('')
+    onClearPasswordRecovery()
+    setMessage('Your password has been updated.')
+  }
+
+  const handleGooglePreview = () => {
+    clearAlerts()
+    setMessage(
+      'Google sign-in is not turned on in Supabase yet. You can use Email sign-up or sign-in above for now.',
+    )
+  }
+
+  if (passwordRecovery) {
+    return (
+      <div>
+        <header className="page-header">
+          <span className="page-eyebrow">Password reset</span>
+          <h1>Set a new password</h1>
+          <p>Choose a new password for your Interview Practice account.</p>
+        </header>
+
+        <section className="card">
+          {error && <div className="notice notice-error">{error}</div>}
+          {message && <div className="notice notice-success">{message}</div>}
+
+          <form onSubmit={handleUpdatePassword}>
+            <div className="field">
+              <label htmlFor="new-password">New password</label>
+              <input
+                id="new-password"
+                type="password"
+                className="input"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="At least 6 characters"
+                required
+                minLength={6}
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+              {busy ? 'Updating...' : 'Save new password'}
+            </button>
+          </form>
+        </section>
+      </div>
+    )
+  }
+
+  if (user) {
+    const label = user.user_metadata?.display_name || user.email
+    return (
+      <div>
+        <header className="page-header">
+          <span className="page-eyebrow">Signed in</span>
+          <h1>You’re signed in</h1>
+          <p>Connected to your Supabase account.</p>
+        </header>
+
+        <section className="card">
+          {message && <div className="notice notice-success">{message}</div>}
+          <div className="card-muted">
+            <strong>{label}</strong>
+            <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{user.email}</div>
+          </div>
+
+          <div className="row-wrap">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => onNavigate('dashboard')}
+            >
+              Go to Dashboard
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={onSignOut}>
+              Sign out
+            </button>
+          </div>
+        </section>
+      </div>
+    )
   }
 
   return (
     <div>
       <header className="page-header">
-        <span className="page-eyebrow">Sample screen</span>
-        <h1>Sign in</h1>
-        <p>This is a preview sign-in screen. No real account or password is required.</p>
+        <span className="page-eyebrow">Account</span>
+        <h1>
+          {mode === 'sign-up'
+            ? 'Create account'
+            : mode === 'reset'
+              ? 'Reset password'
+              : 'Sign in'}
+        </h1>
+        <p>
+          {mode === 'sign-up'
+            ? 'Create a free account with your email address.'
+            : mode === 'reset'
+              ? 'Enter your email and we will send you a password reset link.'
+              : 'Sign in with your email address to access your account.'}
+        </p>
       </header>
 
       <section className="card">
-        {signedInWith ? (
-          <div>
-            <div className="notice notice-success">
-              <strong>Preview mode:</strong> Pretend sign-in complete using {signedInWith}. No
-              data was sent anywhere.
-            </div>
+        {!isSupabaseConfigured && (
+          <div className="notice notice-error">
+            Supabase URL or publishable key is missing. Add them to <code>.env.local</code> and
+            restart the preview.
+          </div>
+        )}
+
+        {error && <div className="notice notice-error">{error}</div>}
+        {message && <div className="notice notice-success">{message}</div>}
+
+        {mode !== 'reset' && (
+          <div className="auth-tabs" role="tablist" aria-label="Account mode">
             <button
               type="button"
-              className="btn btn-primary btn-block"
-              onClick={() => onNavigate('dashboard')}
+              role="tab"
+              aria-selected={mode === 'sign-in'}
+              className={`auth-tab ${mode === 'sign-in' ? 'active' : ''}`}
+              onClick={() => switchMode('sign-in')}
             >
-              Continue to Dashboard
+              Sign in
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'sign-up'}
+              className={`auth-tab ${mode === 'sign-up' ? 'active' : ''}`}
+              onClick={() => switchMode('sign-up')}
+            >
+              Sign up
             </button>
           </div>
-        ) : (
-          <div>
+        )}
+
+        {mode !== 'reset' && (
+          <>
             <button
               type="button"
               className="btn btn-secondary btn-block"
-              onClick={handleGoogleSignIn}
+              onClick={handleGooglePreview}
             >
               <GoogleIcon />
-              Continue with Google
+              Continue with Google (coming soon)
             </button>
 
             <div className="divider-row" role="separator" aria-label="or">
               <span>or</span>
             </div>
+          </>
+        )}
 
-            <form onSubmit={handleSubmit}>
-              <div className="field">
-                <label htmlFor="signin-email">Email address (sample only)</label>
-                <input
-                  id="signin-email"
-                  type="email"
-                  className="input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                />
-              </div>
+        {mode === 'sign-in' && (
+          <form onSubmit={handleSignIn}>
+            <div className="field">
+              <label htmlFor="signin-email">Email address</label>
+              <input
+                id="signin-email"
+                type="email"
+                className="input"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                required
+              />
+            </div>
 
-              <div className="field">
-                <label htmlFor="signin-password">Password (disabled in preview)</label>
-                <input
-                  id="signin-password"
-                  type="password"
-                  className="input"
-                  value="••••••••"
-                  readOnly
-                  aria-readonly="true"
-                />
-              </div>
-
-              <div className="stack-sm">
-                <button type="submit" className="btn btn-primary btn-block">
-                  Continue with sample account
-                </button>
+            <div className="field">
+              <div className="space-between" style={{ marginBottom: '0.35rem' }}>
+                <label htmlFor="signin-password" style={{ marginBottom: 0 }}>
+                  Password
+                </label>
                 <button
                   type="button"
-                  className="btn btn-secondary btn-block"
-                  onClick={() => onNavigate('try-one')}
+                  className="text-link-btn"
+                  onClick={() => switchMode('reset')}
                 >
-                  Skip and try one question
+                  Forgot password?
                 </button>
               </div>
-            </form>
-          </div>
+              <input
+                id="signin-password"
+                type="password"
+                className="input"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Your password"
+                required
+              />
+            </div>
+
+            <div className="stack-sm">
+              <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+                {busy ? 'Signing in...' : 'Sign in'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-block"
+                onClick={() => onNavigate('try-one')}
+              >
+                Skip and try one question
+              </button>
+            </div>
+          </form>
+        )}
+
+        {mode === 'sign-up' && (
+          <form onSubmit={handleSignUp}>
+            <div className="field">
+              <label htmlFor="signup-name">Display name (optional)</label>
+              <input
+                id="signup-name"
+                type="text"
+                className="input"
+                autoComplete="name"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="e.g. Alex"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="signup-email">Email address</label>
+              <input
+                id="signup-email"
+                type="email"
+                className="input"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="signup-password">Password</label>
+              <input
+                id="signup-password"
+                type="password"
+                className="input"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 6 characters"
+                required
+                minLength={6}
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+              {busy ? 'Creating account...' : 'Create account'}
+            </button>
+          </form>
+        )}
+
+        {mode === 'reset' && (
+          <form onSubmit={handleResetPassword}>
+            <div className="field">
+              <label htmlFor="reset-email">Email address</label>
+              <input
+                id="reset-email"
+                type="email"
+                className="input"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                required
+              />
+            </div>
+
+            <div className="stack-sm">
+              <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+                {busy ? 'Sending link...' : 'Send reset link'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-block"
+                onClick={() => switchMode('sign-in')}
+              >
+                Back to Sign in
+              </button>
+            </div>
+          </form>
         )}
       </section>
 
       <section className="card-muted">
         <p>
-          <strong>Safe preview:</strong> Real Google and email login will be connected later in a
-          separate approved step. No passwords or secret keys are stored here.
+          <strong>Safe connection:</strong> This app connects to Supabase using only your public
+          publishable key. No secret keys are stored in browser code or project files.
         </p>
       </section>
     </div>

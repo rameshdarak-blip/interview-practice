@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Layout from './components/Layout.jsx'
 import { DEFAULT_SETTINGS, PRACTICE_QUESTIONS } from './data/sampleData.js'
+import { supabase } from './lib/supabase.js'
 import HomeScreen from './screens/HomeScreen.jsx'
 import TryOneScreen from './screens/TryOneScreen.jsx'
 import SignInScreen from './screens/SignInScreen.jsx'
@@ -23,6 +24,39 @@ export default function App() {
   })
   const [questionIndex, setQuestionIndex] = useState(0)
   const [answers, setAnswers] = useState({})
+  const [user, setUser] = useState(null)
+  const [passwordRecovery, setPasswordRecovery] = useState(false)
+
+  useEffect(() => {
+    if (!supabase) return undefined
+
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null)
+    })
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null)
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true)
+        setCurrentScreen('sign-in')
+      }
+    })
+
+    return () => {
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  const handleSignOut = async () => {
+    if (supabase) {
+      await supabase.auth.signOut()
+    }
+    setUser(null)
+    setPasswordRecovery(false)
+    setCurrentScreen('home')
+  }
 
   const handlePracticeAnswerChange = (questionId, text) => {
     setAnswers((prev) => ({ ...prev, [questionId]: text }))
@@ -59,9 +93,17 @@ export default function App() {
           />
         )
       case 'sign-in':
-        return <SignInScreen onNavigate={setCurrentScreen} />
+        return (
+          <SignInScreen
+            onNavigate={setCurrentScreen}
+            user={user}
+            onSignOut={handleSignOut}
+            passwordRecovery={passwordRecovery}
+            onClearPasswordRecovery={() => setPasswordRecovery(false)}
+          />
+        )
       case 'dashboard':
-        return <DashboardScreen onNavigate={setCurrentScreen} settings={settings} />
+        return <DashboardScreen onNavigate={setCurrentScreen} settings={settings} user={user} />
       case 'new-session':
         return (
           <NewSessionScreen
@@ -104,6 +146,8 @@ export default function App() {
             settings={settings}
             onChangeSettings={setSettings}
             onNavigate={setCurrentScreen}
+            user={user}
+            onSignOut={handleSignOut}
           />
         )
       case 'privacy':
@@ -118,6 +162,8 @@ export default function App() {
       currentScreen={currentScreen}
       onNavigate={setCurrentScreen}
       largerText={settings.largerText}
+      user={user}
+      onSignOut={handleSignOut}
     >
       {renderScreen()}
     </Layout>
