@@ -4,6 +4,9 @@ node_modules/
 # Production build
 dist/
 
+# Firebase Hosting cache
+.firebase/
+
 # Environment variables and secrets (never commit these)
 .env
 .env.*
