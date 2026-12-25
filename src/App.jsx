@@ -1,8 +1,125 @@
+import { useState } from 'react'
+import Layout from './components/Layout.jsx'
+import { DEFAULT_SETTINGS, PRACTICE_QUESTIONS } from './data/sampleData.js'
+import HomeScreen from './screens/HomeScreen.jsx'
+import TryOneScreen from './screens/TryOneScreen.jsx'
+import SignInScreen from './screens/SignInScreen.jsx'
+import DashboardScreen from './screens/DashboardScreen.jsx'
+import NewSessionScreen from './screens/NewSessionScreen.jsx'
+import PracticeScreen from './screens/PracticeScreen.jsx'
+import FeedbackScreen from './screens/FeedbackScreen.jsx'
+import SessionSummaryScreen from './screens/SessionSummaryScreen.jsx'
+import SettingsScreen from './screens/SettingsScreen.jsx'
+import PrivacyScreen from './screens/PrivacyScreen.jsx'
+
 export default function App() {
+  const [currentScreen, setCurrentScreen] = useState('home')
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [tryOneAnswer, setTryOneAnswer] = useState('')
+  const [sessionConfig, setSessionConfig] = useState({
+    role: DEFAULT_SETTINGS.targetRole,
+    type: 'mixed',
+    difficulty: 'Standard',
+  })
+  const [questionIndex, setQuestionIndex] = useState(0)
+  const [answers, setAnswers] = useState({})
+
+  const handlePracticeAnswerChange = (questionId, text) => {
+    setAnswers((prev) => ({ ...prev, [questionId]: text }))
+  }
+
+  const handleStartSession = () => {
+    setQuestionIndex(0)
+    setCurrentScreen('practice')
+  }
+
+  const handleNextFromFeedback = () => {
+    if (questionIndex + 1 < PRACTICE_QUESTIONS.length) {
+      setQuestionIndex((prev) => prev + 1)
+      setCurrentScreen('practice')
+    } else {
+      setCurrentScreen('summary')
+    }
+  }
+
+  const activeQuestionId = PRACTICE_QUESTIONS[questionIndex]?.id
+  const lastAnswerText =
+    answers[activeQuestionId]?.trim() || tryOneAnswer.trim() || ''
+
+  const renderScreen = () => {
+    switch (currentScreen) {
+      case 'home':
+        return <HomeScreen onNavigate={setCurrentScreen} />
+      case 'try-one':
+        return (
+          <TryOneScreen
+            onNavigate={setCurrentScreen}
+            answer={tryOneAnswer}
+            onChangeAnswer={setTryOneAnswer}
+          />
+        )
+      case 'sign-in':
+        return <SignInScreen onNavigate={setCurrentScreen} />
+      case 'dashboard':
+        return <DashboardScreen onNavigate={setCurrentScreen} settings={settings} />
+      case 'new-session':
+        return (
+          <NewSessionScreen
+            sessionConfig={sessionConfig}
+            onChangeConfig={setSessionConfig}
+            onStartSession={handleStartSession}
+          />
+        )
+      case 'practice':
+        return (
+          <PracticeScreen
+            sessionConfig={sessionConfig}
+            questionIndex={questionIndex}
+            onChangeQuestionIndex={setQuestionIndex}
+            answers={answers}
+            onChangeAnswer={handlePracticeAnswerChange}
+            showHintsDefault={settings.showHints}
+            onNavigate={setCurrentScreen}
+          />
+        )
+      case 'feedback':
+        return (
+          <FeedbackScreen
+            lastAnswerText={lastAnswerText}
+            onNavigate={setCurrentScreen}
+            onNextQuestion={handleNextFromFeedback}
+          />
+        )
+      case 'summary':
+        return (
+          <SessionSummaryScreen
+            sessionConfig={sessionConfig}
+            onNavigate={setCurrentScreen}
+            onRestart={() => setCurrentScreen('new-session')}
+          />
+        )
+      case 'settings':
+        return (
+          <SettingsScreen
+            settings={settings}
+            onChangeSettings={setSettings}
+            onNavigate={setCurrentScreen}
+          />
+        )
+      case 'privacy':
+        return <PrivacyScreen onNavigate={setCurrentScreen} />
+      default:
+        return <HomeScreen onNavigate={setCurrentScreen} />
+    }
+  }
+
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem', maxWidth: '40rem', margin: '0 auto' }}>
-      <h1>Interview Practice</h1>
-      <p>Your starter app is set up and ready for Step 2.</p>
-    </main>
+    <Layout
+      currentScreen={currentScreen}
+      onNavigate={setCurrentScreen}
+      largerText={settings.largerText}
+    >
+      {renderScreen()}
+    </Layout>
   )
 }
