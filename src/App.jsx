@@ -110,6 +110,8 @@ export default function App() {
             sessionConfig={sessionConfig}
             onChangeConfig={setSessionConfig}
             onStartSession={handleStartSession}
+            onNavigate={setCurrentScreen}
+            user={user}
           />
         )
       case 'practice':

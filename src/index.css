@@ -588,6 +588,40 @@ p:last-child {
   color: #991b1b;
 }
 
+.notice-warning {
+  background: var(--warning-soft);
+  color: #92400e;
+}
+
+.file-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 1rem;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.file-input {
+  width: 100%;
+  font-size: 0.92rem;
+}
+
+.char-counter {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.char-counter.invalid {
+  color: #b91c1c;
+}
+
+.char-counter.valid {
+  color: var(--success);
+}
+
 .auth-tabs {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
