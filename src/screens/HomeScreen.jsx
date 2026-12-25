@@ -2,11 +2,11 @@ export default function HomeScreen({ onNavigate }) {
   return (
     <div>
       <section className="hero-card">
-        <span className="hero-eyebrow">Smart, calm interview prep</span>
-        <h1>Walk into your next interview ready.</h1>
+        <span className="hero-eyebrow">AI-powered interview coaching</span>
+        <h1>Practice smarter. Interview with confidence.</h1>
         <p>
-          Practice tailored questions built from your role, job description, and resume. Get
-          structured 1-to-5 coaching feedback and track every improvement across attempts.
+          Turn any job description into a tailored mock interview. Get structured, honest feedback
+          and know exactly what to sharpen before the real call.
         </p>
         <div className="row-wrap" style={{ marginTop: '1.35rem', position: 'relative', zIndex: 1 }}>
           <button
@@ -14,14 +14,14 @@ export default function HomeScreen({ onNavigate }) {
             className="btn hero-btn-light"
             onClick={() => onNavigate('try-one')}
           >
-            Try one free question
+            Try one question free
           </button>
           <button
             type="button"
             className="btn hero-btn-outline"
             onClick={() => onNavigate('sign-in')}
           >
-            Sign in / Sign up
+            Create free account
           </button>
           <button
             type="button"
@@ -32,8 +32,8 @@ export default function HomeScreen({ onNavigate }) {
           </button>
         </div>
         <div className="trust-strip">
-          <span>🔒 Private resume storage</span>
-          <span>✦ Tailored AI coaching</span>
+          <span>🔒 Private by default</span>
+          <span>⚡ Feedback in seconds</span>
           <span>📈 Track every attempt</span>
         </div>
       </section>
@@ -41,26 +41,26 @@ export default function HomeScreen({ onNavigate }) {
       <div className="grid-3">
         <article className="card">
           <span className="step-badge step-badge-indigo">1</span>
-          <h3>Upload &amp; tailor</h3>
+          <h3>Tailored to the role</h3>
           <p>
-            Add a job description and optional PDF or DOCX resume to generate 6 targeted questions
-            privately.
+            Paste a job description and optional resume to generate 6 realistic questions for the
+            exact position.
           </p>
         </article>
         <article className="card">
           <span className="step-badge step-badge-teal">2</span>
-          <h3>Practice with autosave</h3>
+          <h3>Practice at your pace</h3>
           <p>
-            Write natural answers with live word counts. Every draft and submitted attempt is kept
-            safely.
+            Type or speak your answers with a 2-minute timer, automatic drafts, and a live STAR
+            checklist.
           </p>
         </article>
         <article className="card">
           <span className="step-badge step-badge-amber">3</span>
-          <h3>Improve &amp; compare</h3>
+          <h3>Improve every attempt</h3>
           <p>
-            Review 5 coaching scores, get one clear next fix, and compare your last two attempts
-            side by side.
+            Get 1–5 scores across 5 core skills, one focused next fix, and side-by-side comparisons
+            as you retry.
           </p>
         </article>
       </div>
@@ -68,10 +68,10 @@ export default function HomeScreen({ onNavigate }) {
       <section className="card-muted">
         <div className="space-between">
           <div>
-            <h3>Private &amp; transparent by design</h3>
+            <h3>Your data stays yours</h3>
             <p>
-              Uploaded resumes stay in a private folder only you can access, and you can delete any
-              session, resume, or your whole account anytime.
+              Resumes are kept in a private folder only you can access. Delete any session, resume,
+              or your entire account anytime.
             </p>
           </div>
           <button
