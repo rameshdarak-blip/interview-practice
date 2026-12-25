@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
+import ScoreTrendChart from '../components/ScoreTrendChart.jsx'
 import { SAMPLE_RECENT_SESSIONS } from '../data/sampleData.js'
 import { supabase } from '../lib/supabase.js'
+
+const SAMPLE_TREND_POINTS = [
+  { label: 'Try 1', score: 3.1 },
+  { label: 'Try 2', score: 3.4 },
+  { label: 'Try 3', score: 3.8 },
+  { label: 'Try 4', score: 3.9 },
+  { label: 'Try 5', score: 4.3 },
+]
 
 function formatDate(iso) {
   if (!iso) return ''
@@ -35,6 +44,7 @@ export default function DashboardScreen({
   const [error, setError] = useState(null)
   const [avgScore, setAvgScore] = useState(null)
   const [totalAttempts, setTotalAttempts] = useState(0)
+  const [trendPoints, setTrendPoints] = useState([])
 
   const greetingName =
     user?.user_metadata?.display_name ||
@@ -63,8 +73,9 @@ export default function DashboardScreen({
             .order('created_at', { ascending: false }),
           supabase
             .from('feedback')
-            .select('scores')
-            .eq('user_id', user.id),
+            .select('scores, created_at')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: true }),
           supabase
             .from('answers')
             .select('id', { count: 'exact', head: true })
@@ -83,11 +94,23 @@ export default function DashboardScreen({
       setSessions(sessionRows || [])
       setTotalAttempts(attemptCount || 0)
 
-      const avgs = (fbRows || [])
-        .map((r) => computeAvgFromScores(r.scores))
-        .filter((n) => n !== null)
-      if (avgs.length > 0) {
-        setAvgScore(avgs.reduce((a, b) => a + b, 0) / avgs.length)
+      const points = (fbRows || [])
+        .map((r, idx) => {
+          const avg = computeAvgFromScores(r.scores)
+          if (avg === null) return null
+          const label = r.created_at
+            ? new Date(r.created_at).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+              })
+            : `#${idx + 1}`
+          return { label, score: avg }
+        })
+        .filter(Boolean)
+
+      setTrendPoints(points)
+      if (points.length > 0) {
+        setAvgScore(points.reduce((a, b) => a + b.score, 0) / points.length)
       } else {
         setAvgScore(null)
       }
@@ -142,6 +165,13 @@ export default function DashboardScreen({
           </div>
         </div>
       </div>
+
+      <section className="card">
+        <ScoreTrendChart
+          points={user ? trendPoints : SAMPLE_TREND_POINTS}
+          isSample={!user}
+        />
+      </section>
 
       <section className="card">
         <div className="space-between" style={{ marginBottom: '0.75rem' }}>

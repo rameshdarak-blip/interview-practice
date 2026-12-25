@@ -219,13 +219,22 @@ export default function SessionSummaryScreen({
 
   return (
     <div>
-      <header className="page-header">
-        <span className="page-eyebrow">
-          {sessionConfig.role}
-          {sessionConfig.company ? ` · ${sessionConfig.company}` : ''}
-        </span>
-        <h1>Session summary</h1>
-        <p>Scores are practice guidance only — use them to focus your next retry.</p>
+      <header className="page-header space-between">
+        <div>
+          <span className="page-eyebrow">
+            {sessionConfig.role}
+            {sessionConfig.company ? ` · ${sessionConfig.company}` : ''}
+          </span>
+          <h1>Session summary</h1>
+          <p>Scores are practice guidance only — use them to focus your next retry.</p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary no-print"
+          onClick={() => window.print()}
+        >
+          Download / Print PDF report
+        </button>
       </header>
 
       {loading ? (
@@ -356,13 +365,20 @@ export default function SessionSummaryScreen({
         </>
       )}
 
-      <div className="row-wrap">
+      <div className="row-wrap no-print">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => window.print()}
+        >
+          Download / Print PDF report
+        </button>
         <button type="button" className="btn btn-primary" onClick={onRestart}>
           Start another session
         </button>
         <button
           type="button"
-          className="btn btn-secondary"
+          className="btn btn-ghost"
           onClick={() => onNavigate('dashboard')}
         >
           Back to Dashboard
