@@ -549,7 +549,7 @@ export default function PracticeScreen({
               Your answer (30 to 600 words)
             </label>
             <span className={`char-counter ${wordCountValid ? 'valid' : 'invalid'}`}>
-              {wordCount} / {MAX_WORDS} words
+              {wordCount} / {MAX_WORDS} words · {currentAnswer.length.toLocaleString()} characters
             </span>
           </div>
           <textarea
