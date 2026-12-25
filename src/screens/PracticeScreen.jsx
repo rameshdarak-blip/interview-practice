@@ -4,6 +4,36 @@ import { supabase } from '../lib/supabase.js'
 
 const MIN_WORDS = 30
 const MAX_WORDS = 600
+const DEFAULT_TIMER_SECONDS = 120
+
+const STAR_CHECKS = [
+  {
+    key: 'situation',
+    label: 'Situation',
+    regex: /\b(when|during|while|at my|in my|last year|project|team|context|situation|facing|faced)\b/i,
+  },
+  {
+    key: 'task',
+    label: 'Task',
+    regex: /\b(goal|task|needed to|had to|responsible|challenge|problem|target|assigned|objective|deadline)\b/i,
+  },
+  {
+    key: 'action',
+    label: 'Action',
+    regex: /\b(i led|i built|i created|i spoke|i worked|i organized|i decided|i met|i talked|i set|i moved|i proposed|i prioritized|i explained|i reviewed|i coordinated|i implemented|i asked|i helped|i fixed|step)\b/i,
+  },
+  {
+    key: 'result',
+    label: 'Result',
+    regex: /\b(result|outcome|so that|which led|increased|decreased|reduced|saved|improved|launched|completed|delivered|achieved|positive|feedback|success|on time|%|percent)\b/i,
+  },
+]
+
+function formatTimer(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60)
+  const secs = totalSeconds % 60
+  return `${mins}:${secs.toString().padStart(2, '0')}`
+}
 
 const TYPE_LABELS = {
   behavioural: 'Behavioural',
@@ -68,6 +98,17 @@ export default function PracticeScreen({
   const maxAttemptRef = useRef({}) // { [questionId]: highestAttemptNo }
   const [attemptMeta, setAttemptMeta] = useState({}) // { [questionId]: { submittedCount, nextAttempt } }
   const autosaveTimerRef = useRef(null)
+
+  // Optional 2-minute timer
+  const [showTimer, setShowTimer] = useState(true)
+  const [secondsLeft, setSecondsLeft] = useState(DEFAULT_TIMER_SECONDS)
+  const [timerRunning, setTimerRunning] = useState(false)
+
+  // Voice-to-text (Web Speech API)
+  const [isListening, setIsListening] = useState(false)
+  const [speechError, setSpeechError] = useState(null)
+  const recognitionRef = useRef(null)
+  const answerValueRef = useRef('')
 
   const sessionId = sessionConfig.sessionId
   const usingSavedSession = Boolean(sessionId && user && supabase)
@@ -322,8 +363,113 @@ export default function PracticeScreen({
       if (autosaveTimerRef.current) {
         clearTimeout(autosaveTimerRef.current)
       }
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop()
+        } catch {
+          // ignore
+        }
+      }
     }
   }, [])
+
+  // Keep latest answer text in a ref for speech recognition appends
+  useEffect(() => {
+    answerValueRef.current = currentAnswer
+  }, [currentAnswer])
+
+  // Countdown tick
+  useEffect(() => {
+    if (!timerRunning) return undefined
+    if (secondsLeft <= 0) {
+      setTimerRunning(false)
+      return undefined
+    }
+    const id = setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0))
+    }, 1000)
+    return () => clearInterval(id)
+  }, [timerRunning, secondsLeft])
+
+  // Reset timer & stop listening when switching questions
+  useEffect(() => {
+    setTimerRunning(false)
+    setSecondsLeft(DEFAULT_TIMER_SECONDS)
+    setSpeechError(null)
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop()
+      } catch {
+        // ignore
+      }
+      setIsListening(false)
+    }
+  }, [currentId])
+
+  const toggleVoiceInput = () => {
+    setSpeechError(null)
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition
+
+    if (!SpeechRecognition) {
+      setSpeechError(
+        'Voice-to-text is not supported in this browser. Try Chrome, Edge, or Safari.',
+      )
+      return
+    }
+
+    if (isListening && recognitionRef.current) {
+      try {
+        recognitionRef.current.stop()
+      } catch {
+        // ignore
+      }
+      setIsListening(false)
+      return
+    }
+
+    try {
+      const recognition = new SpeechRecognition()
+      recognition.lang = 'en-US'
+      recognition.continuous = true
+      recognition.interimResults = false
+
+      recognition.onresult = (event) => {
+        let added = ''
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            added += `${event.results[i][0].transcript} `
+          }
+        }
+        const cleaned = added.trim()
+        if (cleaned) {
+          const base = answerValueRef.current.trim()
+          const next = base ? `${base} ${cleaned}` : cleaned
+          handleTextChange(next)
+        }
+      }
+
+      recognition.onerror = (event) => {
+        if (event.error === 'not-allowed') {
+          setSpeechError('Microphone access was blocked. Allow microphone permission in your browser to use voice-to-text.')
+        } else if (event.error !== 'aborted') {
+          setSpeechError(`Voice input stopped (${event.error}). You can keep typing or try again.`)
+        }
+        setIsListening(false)
+      }
+
+      recognition.onend = () => {
+        setIsListening(false)
+      }
+
+      recognitionRef.current = recognition
+      recognition.start()
+      setIsListening(true)
+    } catch {
+      setSpeechError('Could not start microphone input right now. Please try again.')
+      setIsListening(false)
+    }
+  }
 
   const handleSubmit = async () => {
     setSubmitError(null)
@@ -593,6 +739,90 @@ export default function PracticeScreen({
         {current.hint && hintVisible && (
           <div className="notice" style={{ marginTop: '0.75rem' }}>
             <strong>Hint:</strong> {current.hint}
+          </div>
+        )}
+
+        <div className="practice-tools">
+          <div className="row-wrap" style={{ gap: '0.45rem' }}>
+            <button
+              type="button"
+              className={`tool-btn ${isListening ? 'listening' : ''}`}
+              onClick={toggleVoiceInput}
+              disabled={submitting}
+            >
+              {isListening ? '⏹ Stop speaking' : '🎙 Speak answer'}
+            </button>
+            <button
+              type="button"
+              className="tool-btn"
+              onClick={() => setShowTimer((prev) => !prev)}
+            >
+              {showTimer ? 'Hide timer' : 'Show 2:00 timer'}
+            </button>
+          </div>
+
+          {showTimer && (
+            <div className="row-wrap" style={{ gap: '0.4rem' }}>
+              <span
+                className={`timer-badge ${
+                  secondsLeft === 0 ? 'done' : secondsLeft <= 30 ? 'low' : ''
+                }`}
+              >
+                ⏱ {secondsLeft === 0 ? "0:00 · Time's up" : formatTimer(secondsLeft)}
+              </span>
+              <button
+                type="button"
+                className="tool-btn"
+                onClick={() => {
+                  if (secondsLeft === 0) setSecondsLeft(DEFAULT_TIMER_SECONDS)
+                  setTimerRunning((prev) => !prev)
+                }}
+              >
+                {timerRunning ? 'Pause' : secondsLeft === 0 ? 'Restart' : 'Start'}
+              </button>
+              <button
+                type="button"
+                className="tool-btn"
+                onClick={() => {
+                  setTimerRunning(false)
+                  setSecondsLeft(DEFAULT_TIMER_SECONDS)
+                }}
+              >
+                Reset
+              </button>
+            </div>
+          )}
+        </div>
+
+        {speechError && (
+          <div className="notice notice-warning" style={{ marginTop: '0.65rem' }}>
+            {speechError}
+          </div>
+        )}
+
+        {isListening && (
+          <div className="notice notice-success" style={{ marginTop: '0.65rem' }}>
+            Listening… speak naturally and your words will appear in the answer box below. Audio is
+            not saved or uploaded.
+          </div>
+        )}
+
+        {(current.type || current.category || '').toLowerCase().includes('behav') && (
+          <div className="star-strip" aria-label="STAR self-check">
+            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+              STAR check:
+            </span>
+            {STAR_CHECKS.map((item) => {
+              const hit = item.regex.test(currentAnswer)
+              return (
+                <span
+                  key={item.key}
+                  className={`star-pill ${hit ? 'checked' : ''}`}
+                >
+                  {hit ? '✓' : '○'} {item.label}
+                </span>
+              )
+            })}
           </div>
         )}
 
