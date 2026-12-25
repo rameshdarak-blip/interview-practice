@@ -160,11 +160,25 @@ export default function SignInScreen({
     setMessage('Your password has been updated.')
   }
 
-  const handleGooglePreview = () => {
+  const handleGoogleSignIn = async () => {
     clearAlerts()
-    setMessage(
-      'Google sign-in is not turned on in Supabase yet. You can use Email sign-up or sign-in above for now.',
-    )
+    if (!supabase) {
+      setError('Supabase is not configured yet. Please check your local settings.')
+      return
+    }
+    setBusy(true)
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+      },
+    })
+    if (oauthError) {
+      setBusy(false)
+      setError(
+        `Could not start Google sign-in: ${oauthError.message}. Make sure Google is enabled in Supabase Authentication → Providers.`,
+      )
+    }
   }
 
   if (passwordRecovery) {
@@ -297,10 +311,11 @@ export default function SignInScreen({
             <button
               type="button"
               className="btn btn-secondary btn-block"
-              onClick={handleGooglePreview}
+              onClick={handleGoogleSignIn}
+              disabled={busy}
             >
               <GoogleIcon />
-              Continue with Google (coming soon)
+              {busy ? 'Redirecting to Google...' : 'Continue with Google'}
             </button>
 
             <div className="divider-row" role="separator" aria-label="or">
