@@ -71,6 +71,36 @@ export default function App() {
     setCurrentScreen('practice')
   }
 
+  const handleOpenSession = (sessionRow, targetScreen = 'practice') => {
+    setSessionConfig((prev) => ({
+      ...prev,
+      sessionId: sessionRow.id,
+      resumeId: sessionRow.resume_id || null,
+      role: sessionRow.role,
+      company: sessionRow.company || '',
+      jobDescription: sessionRow.job_description || '',
+    }))
+    setQuestionIndex(0)
+    setSessionQuestions([])
+    setLatestFeedback(null)
+    setCurrentScreen(targetScreen)
+  }
+
+  const handleOpenQuestionFromSummary = (loadedQuestions, index) => {
+    setSessionQuestions(
+      loadedQuestions.map((q) => ({
+        id: q.id,
+        session_id: q.session_id,
+        position: q.position,
+        text: q.text,
+        type: q.type,
+        requirement: q.requirement,
+      })),
+    )
+    setQuestionIndex(index)
+    setCurrentScreen('practice')
+  }
+
   const handleNextFromFeedback = () => {
     const activeCount = sessionQuestions.length || PRACTICE_QUESTIONS.length
     if (questionIndex + 1 < activeCount) {
@@ -123,7 +153,14 @@ export default function App() {
           />
         )
       case 'dashboard':
-        return <DashboardScreen onNavigate={setCurrentScreen} settings={settings} user={user} />
+        return (
+          <DashboardScreen
+            onNavigate={setCurrentScreen}
+            onOpenSession={handleOpenSession}
+            settings={settings}
+            user={user}
+          />
+        )
       case 'new-session':
         return (
           <NewSessionScreen
@@ -166,8 +203,10 @@ export default function App() {
         return (
           <SessionSummaryScreen
             sessionConfig={sessionConfig}
+            user={user}
             onNavigate={setCurrentScreen}
             onRestart={() => setCurrentScreen('new-session')}
+            onOpenQuestion={handleOpenQuestionFromSummary}
           />
         )
       case 'settings':
