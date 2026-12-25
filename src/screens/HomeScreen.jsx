@@ -1,65 +1,80 @@
 export default function HomeScreen({ onNavigate }) {
   return (
     <div>
-      <section className="card" style={{ padding: '1.6rem' }}>
-        <span className="page-eyebrow">Calm, practical prep</span>
-        <h1>Feel ready for your next interview.</h1>
+      <section className="hero-card">
+        <span className="hero-eyebrow">Smart, calm interview prep</span>
+        <h1>Walk into your next interview ready.</h1>
         <p>
-          Practice common questions at your own pace, get friendly feedback, and build confidence
-          one short session at a time.
+          Practice tailored questions built from your role, job description, and resume. Get
+          structured 1-to-5 coaching feedback and track every improvement across attempts.
         </p>
-        <div className="row-wrap" style={{ marginTop: '1.15rem' }}>
+        <div className="row-wrap" style={{ marginTop: '1.35rem', position: 'relative', zIndex: 1 }}>
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn hero-btn-light"
             onClick={() => onNavigate('try-one')}
           >
-            Try one question
+            Try one free question
           </button>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn hero-btn-outline"
             onClick={() => onNavigate('sign-in')}
           >
-            Sign in
+            Sign in / Sign up
           </button>
           <button
             type="button"
-            className="btn btn-ghost"
+            className="btn hero-btn-outline"
             onClick={() => onNavigate('dashboard')}
           >
-            View sample dashboard
+            Open Dashboard
           </button>
         </div>
       </section>
 
       <div className="grid-3">
         <article className="card">
-          <h3>1. Pick a focus</h3>
-          <p>Choose your role, interview style, and comfort level before each session.</p>
+          <span className="step-badge step-badge-indigo">1</span>
+          <h3>Upload &amp; tailor</h3>
+          <p>
+            Add a job description and optional PDF or DOCX resume to generate 6 targeted questions
+            privately.
+          </p>
         </article>
         <article className="card">
-          <h3>2. Answer naturally</h3>
-          <p>Practice in short, bite-sized steps with gentle hints whenever you need them.</p>
+          <span className="step-badge step-badge-teal">2</span>
+          <h3>Practice with autosave</h3>
+          <p>
+            Write natural answers with live word counts. Every draft and submitted attempt is kept
+            safely.
+          </p>
         </article>
         <article className="card">
-          <h3>3. Get clear tips</h3>
-          <p>See what went well and one simple improvement to try on your next question.</p>
+          <span className="step-badge step-badge-amber">3</span>
+          <h3>Improve &amp; compare</h3>
+          <p>
+            Review 5 coaching scores, get one clear next fix, and compare your last two attempts
+            side by side.
+          </p>
         </article>
       </div>
 
       <section className="card-muted">
         <div className="space-between">
           <div>
-            <h3>Explore the preview</h3>
-            <p>Everything shown right now uses sample data only — nothing is saved online.</p>
+            <h3>Private &amp; transparent by design</h3>
+            <p>
+              Uploaded resumes stay in a private folder only you can access, and you can delete any
+              session, resume, or your whole account anytime.
+            </p>
           </div>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => onNavigate('privacy')}
           >
-            Read privacy note
+            Read Privacy Notice
           </button>
         </div>
       </section>
