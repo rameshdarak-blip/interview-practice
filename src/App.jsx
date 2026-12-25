@@ -23,6 +23,7 @@ export default function App() {
     difficulty: 'Standard',
   })
   const [questionIndex, setQuestionIndex] = useState(0)
+  const [sessionQuestions, setSessionQuestions] = useState([])
   const [answers, setAnswers] = useState({})
   const [user, setUser] = useState(null)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
@@ -64,11 +65,13 @@ export default function App() {
 
   const handleStartSession = () => {
     setQuestionIndex(0)
+    setSessionQuestions([])
     setCurrentScreen('practice')
   }
 
   const handleNextFromFeedback = () => {
-    if (questionIndex + 1 < PRACTICE_QUESTIONS.length) {
+    const activeCount = sessionQuestions.length || PRACTICE_QUESTIONS.length
+    if (questionIndex + 1 < activeCount) {
       setQuestionIndex((prev) => prev + 1)
       setCurrentScreen('practice')
     } else {
@@ -76,7 +79,8 @@ export default function App() {
     }
   }
 
-  const activeQuestionId = PRACTICE_QUESTIONS[questionIndex]?.id
+  const activeQuestionId =
+    sessionQuestions[questionIndex]?.id || PRACTICE_QUESTIONS[questionIndex]?.id
   const lastAnswerText =
     answers[activeQuestionId]?.trim() || tryOneAnswer.trim() || ''
 
@@ -124,6 +128,9 @@ export default function App() {
             onChangeAnswer={handlePracticeAnswerChange}
             showHintsDefault={settings.showHints}
             onNavigate={setCurrentScreen}
+            user={user}
+            questions={sessionQuestions}
+            onChangeQuestions={setSessionQuestions}
           />
         )
       case 'feedback':
