@@ -60,10 +60,8 @@ export default function PrivacyScreen({ onNavigate }) {
             code.
           </li>
           <li>
-            <strong>Hosting service:</strong>{' '}
-            <em>[Add your hosting provider name before launch — e.g., Vercel, Netlify, or
-            Cloudflare Pages]</em> delivers the website to your browser when you publish it online.
-            During local preview, the app runs on your own computer.
+            <strong>Hosting service (Firebase Hosting by Google):</strong> Hosts and delivers the
+            Interview Practice website securely to your browser.
           </li>
         </ul>
       </section>
@@ -103,8 +101,7 @@ export default function PrivacyScreen({ onNavigate }) {
 
       <section className="card-muted">
         <p>
-          <strong>Draft note:</strong> Replace the hosting provider placeholder above and add your
-          contact email before publishing publicly.
+          <strong>Draft note:</strong> Add your contact email before publishing widely.
         </p>
       </section>
 
