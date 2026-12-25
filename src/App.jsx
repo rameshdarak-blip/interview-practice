@@ -217,6 +217,13 @@ export default function App() {
             onNavigate={setCurrentScreen}
             user={user}
             onSignOut={handleSignOut}
+            onSessionDeleted={(deletedId) => {
+              if (sessionConfig.sessionId === deletedId) {
+                setSessionConfig((prev) => ({ ...prev, sessionId: null, resumeId: null }))
+                setSessionQuestions([])
+                setLatestFeedback(null)
+              }
+            }}
           />
         )
       case 'privacy':

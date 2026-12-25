@@ -383,6 +383,25 @@ p:last-child {
   color: var(--text);
 }
 
+.btn-danger {
+  background: #dc2626;
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: #b91c1c;
+}
+
+.btn-danger-outline {
+  background: var(--surface);
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.btn-danger-outline:hover {
+  background: #fee2e2;
+}
+
 .btn-block {
   width: 100%;
 }
