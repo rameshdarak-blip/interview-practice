@@ -583,6 +583,25 @@ p:last-child {
   color: #115e59;
 }
 
+/* Divider with label */
+.divider-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.divider-row::before,
+.divider-row::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
 /* Bottom quick bar (mobile) */
 .mobile-bottom-bar {
   position: sticky;
