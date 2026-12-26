@@ -21,6 +21,107 @@ function sanitizeFilename(name) {
   return name.replace(/[^a-zA-Z0-9._-]/g, '_')
 }
 
+const SECTION_HEADING_RE =
+  /^(Experience Summary|Professional Summary|Executive Summary|Career Summary|Summary|Profile|Objective|Work Experience|Professional Experience|Employment History|Experience|Key Achievements|Achievements|Core Competencies|Technical Skills|Skills|Education|Certifications|Training|Projects|Languages|Awards|Publications|References)\s*:?$/i
+
+const META_LABEL_RE =
+  /^(Project(?:\s+Name)?|Role|Position|Designation|Job\s+Title|Title|Client|Company|Organization|Organisation|Employer|Duration|Period|Dates?|Timeline|Tenure)\s*:\s*(.*)$/i
+
+const DATE_OR_DURATION_RE =
+  /((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*['’]?\d{2,4}\s*(?:[-–—]|to)\s*(?:Present|Current|Till\s*Date|Now|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*['’]?\d{2,4})|\b\d{4}\s*[-–—]\s*(?:Present|Current|Now|\d{4})\b|\b\d{1,2}\/\d{4}\s*[-–—]\s*(?:Present|Current|\d{1,2}\/\d{4})\b|\b\d+\s*(?:\+)?\s*(?:years?|yrs?|months?|mos?)\b)/gi
+
+function highlightDates(text) {
+  const parts = []
+  let lastIndex = 0
+  let match
+  DATE_OR_DURATION_RE.lastIndex = 0
+
+  while ((match = DATE_OR_DURATION_RE.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index))
+    }
+    parts.push(
+      <strong key={`${match.index}-${match[0]}`} className="resume-date-highlight">
+        {match[0]}
+      </strong>,
+    )
+    lastIndex = DATE_OR_DURATION_RE.lastIndex
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex))
+  }
+  return parts.length > 0 ? parts : text
+}
+
+function FormattedResumePreview({ text }) {
+  const lines = text.split('\n')
+
+  return (
+    <div className="resume-preview-box" aria-label="Formatted resume preview">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim()
+        if (!line) {
+          return <div key={idx} style={{ height: '0.45rem' }} />
+        }
+
+        if (/^---\s*Page\s+\d+\s*---$/i.test(line)) {
+          return (
+            <div key={idx}>
+              <span className="resume-page-divider">{line.replace(/^-+\s*|\s*-+$/g, '')}</span>
+            </div>
+          )
+        }
+
+        if (SECTION_HEADING_RE.test(line)) {
+          return (
+            <div key={idx} className="resume-section-heading">
+              {line}
+            </div>
+          )
+        }
+
+        const metaMatch = line.match(META_LABEL_RE)
+        if (metaMatch) {
+          return (
+            <div key={idx} className="resume-meta-line">
+              <strong>
+                {metaMatch[1]}: {metaMatch[2]}
+              </strong>
+            </div>
+          )
+        }
+
+        const bulletMatch = line.match(/^([▪•●■◦‣∙➢➔\-*])\s+(.*)$/)
+        if (bulletMatch) {
+          return (
+            <div key={idx} className="resume-bullet-line">
+              <span className="resume-bullet-dot" aria-hidden="true">•</span>
+              <span>{highlightDates(bulletMatch[2])}</span>
+            </div>
+          )
+        }
+
+        // Bold concise lines that contain a date range (typically Role / Company / Duration headers)
+        DATE_OR_DURATION_RE.lastIndex = 0
+        if (line.length <= 120 && DATE_OR_DURATION_RE.test(line)) {
+          return (
+            <div key={idx} className="resume-meta-line">
+              <strong>{line}</strong>
+            </div>
+          )
+        }
+
+        return (
+          <div key={idx} className="resume-plain-line">
+            {highlightDates(line)}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function NewSessionScreen({
   sessionConfig,
   onChangeConfig,
@@ -35,6 +136,7 @@ export default function NewSessionScreen({
   const [selectedFileName, setSelectedFileName] = useState('')
   const [uploadedFilePath, setUploadedFilePath] = useState('')
   const [resumeText, setResumeText] = useState('')
+  const [resumeView, setResumeView] = useState('edit') // 'preview' | 'edit'
 
   const [uploading, setUploading] = useState(false)
   const [extracting, setExtracting] = useState(false)
@@ -119,6 +221,9 @@ export default function NewSessionScreen({
 
     const extracted = typeof data?.text === 'string' ? data.text : ''
     setResumeText(extracted)
+    if (extracted.trim()) {
+      setResumeView('preview')
+    }
 
     if (data?.lowText || data?.warning) {
       setStatusMessage(null)
@@ -276,21 +381,65 @@ export default function NewSessionScreen({
         {statusMessage && <div className="notice notice-success">{statusMessage}</div>}
 
         <div className="field">
-          <label htmlFor="resume-text">Resume text (review, edit, or paste)</label>
-          <textarea
-            id="resume-text"
-            className="textarea"
-            style={{
-              minHeight: '280px',
-              lineHeight: 1.65,
-              fontSize: '0.94rem',
-              whiteSpace: 'pre-wrap',
-            }}
-            placeholder="Your extracted resume text will appear here with line breaks and bullet points preserved. You can edit it or paste your resume directly."
-            value={resumeText}
-            onChange={(e) => setResumeText(e.target.value)}
-            disabled={busy}
-          />
+          <div className="space-between" style={{ marginBottom: '0.45rem' }}>
+            <label htmlFor="resume-text" style={{ marginBottom: 0 }}>
+              Resume text (review, edit, or paste)
+            </label>
+            <div className="row-wrap" style={{ gap: '0.35rem' }}>
+              <button
+                type="button"
+                className={`tool-btn ${resumeView === 'preview' ? 'selected' : ''}`}
+                style={
+                  resumeView === 'preview'
+                    ? {
+                        background: 'var(--primary-soft)',
+                        color: 'var(--primary)',
+                        borderColor: 'var(--primary)',
+                      }
+                    : undefined
+                }
+                onClick={() => setResumeView('preview')}
+                disabled={!resumeText.trim()}
+              >
+                Formatted preview
+              </button>
+              <button
+                type="button"
+                className={`tool-btn ${resumeView === 'edit' ? 'selected' : ''}`}
+                style={
+                  resumeView === 'edit'
+                    ? {
+                        background: 'var(--primary-soft)',
+                        color: 'var(--primary)',
+                        borderColor: 'var(--primary)',
+                      }
+                    : undefined
+                }
+                onClick={() => setResumeView('edit')}
+              >
+                Edit text
+              </button>
+            </div>
+          </div>
+
+          {resumeView === 'preview' && resumeText.trim() ? (
+            <FormattedResumePreview text={resumeText} />
+          ) : (
+            <textarea
+              id="resume-text"
+              className="textarea"
+              style={{
+                minHeight: '280px',
+                lineHeight: 1.65,
+                fontSize: '0.94rem',
+                whiteSpace: 'pre-wrap',
+              }}
+              placeholder="Your extracted resume text will appear here with line breaks and bullet points preserved. You can edit it or paste your resume directly."
+              value={resumeText}
+              onChange={(e) => setResumeText(e.target.value)}
+              disabled={busy}
+            />
+          )}
         </div>
 
         <div className="grid-2">
