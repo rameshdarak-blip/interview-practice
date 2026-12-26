@@ -146,7 +146,7 @@ export default function Layout({
       >
         <header className="landing-header">
           <button type="button" className="brand-btn" onClick={() => handleNavigate('home')}>
-            <span className="brand-mark" aria-hidden="true" style={{ background: 'linear-gradient(135deg, #2b123e, #4b1d6b)' }}>
+            <span className="brand-mark" aria-hidden="true">
               IP
             </span>
             <span className="brand-title" style={{ fontSize: '1.2rem', fontWeight: 700 }}>

@@ -62,36 +62,42 @@ function FeatureIcon({ type }) {
 const FEATURES = [
   {
     icon: 'target',
+    tone: 'plum',
     title: 'Role-Tailored Questions',
     description:
       '6 realistic questions generated from your exact job description and optional resume.',
   },
   {
     icon: 'mic',
+    tone: 'teal',
     title: 'Voice & Text Practice',
     description:
       'Type or speak answers naturally with a 2-minute timer and automatic draft saving.',
   },
   {
     icon: 'chart',
+    tone: 'amber',
     title: 'Structured AI Feedback',
     description:
       'Clear 1–5 scoring across Relevance, Structure, Specificity, Evidence, and Clarity.',
   },
   {
     icon: 'star',
+    tone: 'teal',
     title: 'STAR Self-Check',
     description:
       'Live Situation, Task, Action, and Result guidance built into behavioural questions.',
   },
   {
     icon: 'compare',
+    tone: 'amber',
     title: 'Attempt Comparisons',
     description:
       'Every answer is saved so you can retry and compare your last two attempts side by side.',
   },
   {
     icon: 'shield',
+    tone: 'plum',
     title: 'Private by Design',
     description:
       'Resumes stay in a private folder only you can access. Delete anything anytime.',
@@ -161,7 +167,7 @@ export default function HomeScreen({ onNavigate }) {
 
       <section id="features" className="landing-grid" aria-label="Key features">
         {FEATURES.map((feat) => (
-          <article className="landing-feature-card" key={feat.title}>
+          <article className={`landing-feature-card tone-${feat.tone}`} key={feat.title}>
             <span className="landing-icon-tile">
               <FeatureIcon type={feat.icon} />
             </span>
