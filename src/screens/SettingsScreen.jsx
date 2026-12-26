@@ -85,6 +85,62 @@ export default function SettingsScreen({
     }
   }, [user, loadAccountData])
 
+  const handleDownloadMyData = async () => {
+    if (!user || !supabase) return
+    setActionError(null)
+    setActionMessage(null)
+    setBusyKey('export')
+
+    try {
+      const [
+        profileRes,
+        resumesRes,
+        sessionsRes,
+        questionsRes,
+        answersRes,
+        feedbackRes,
+        usageRes,
+      ] = await Promise.all([
+        supabase.from('profiles').select('id, display_name, created_at, last_active_at').eq('id', user.id),
+        supabase.from('resumes').select('id, file_path, extracted_text, created_at').eq('user_id', user.id),
+        supabase.from('sessions').select('id, resume_id, role, company, job_description, status, created_at').eq('user_id', user.id),
+        supabase.from('questions').select('id, session_id, position, text, type, requirement').eq('user_id', user.id),
+        supabase.from('answers').select('id, question_id, attempt_no, text, is_draft, updated_at').eq('user_id', user.id),
+        supabase.from('feedback').select('id, answer_id, scores, content, rating, model, prompt_version, created_at').eq('user_id', user.id),
+        supabase.from('usage_events').select('id, action, created_at').eq('user_id', user.id),
+      ])
+
+      const exportPayload = {
+        exported_at: new Date().toISOString(),
+        account_email: user.email,
+        profile: profileRes.data?.[0] || null,
+        resumes: resumesRes.data || [],
+        sessions: sessionsRes.data || [],
+        questions: questionsRes.data || [],
+        answers: answersRes.data || [],
+        feedback: feedbackRes.data || [],
+        usage_events: usageRes.data || [],
+      }
+
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
+        type: 'application/json',
+      })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `interview-practice-my-data-${new Date().toISOString().slice(0, 10)}.json`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      setActionMessage('Your data export has been downloaded as a JSON file.')
+    } catch {
+      setActionError('Could not export your data right now. Please try again.')
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
   const handleConfirmDeleteItem = async () => {
     if (!confirmTarget || !supabase) return
     setActionError(null)
@@ -288,11 +344,21 @@ export default function SettingsScreen({
 
       {user && (
         <section className="card">
-          <h2>Manage your data</h2>
+          <div className="space-between" style={{ marginBottom: '0.5rem' }}>
+            <h2 style={{ marginBottom: 0 }}>Manage your data</h2>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={busyKey === 'export'}
+              onClick={handleDownloadMyData}
+            >
+              {busyKey === 'export' ? 'Preparing export...' : 'Download my data (JSON)'}
+            </button>
+          </div>
           <p>
-            You can permanently delete any saved session, uploaded resume (including its private
-            file), or your entire account. Inactive accounts are automatically deleted after 12
-            months.
+            Download a copy of all your data anytime, or permanently delete any saved session,
+            uploaded resume (including its private file), or your entire account. Inactive accounts
+            are automatically deleted after 12 months.
           </p>
 
           {actionError && <div className="notice notice-error">{actionError}</div>}
