@@ -131,7 +131,8 @@ export default function PrivacyScreen({ onNavigate }) {
           <li>
             <strong>Avoid unnecessary sensitive info:</strong> Please do <strong>not</strong> upload
             government ID numbers, bank details, passwords, or medical records inside your resume or
-            answers.
+            answers. During this early preview, we also recommend removing personal contact details
+            (such as your phone number or home address) before uploading or pasting a resume.
           </li>
           <li>
             <strong>Essential storage only:</strong> We use only essential browser storage to keep
