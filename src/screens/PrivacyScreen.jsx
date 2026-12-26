@@ -99,9 +99,32 @@ export default function PrivacyScreen({ onNavigate }) {
         </ul>
       </section>
 
+      <section className="card">
+        <h2>5. Your rights &amp; privacy contact</h2>
+        <p>
+          <strong>Data Controller / Operator:</strong> Ramesh Darak
+          <br />
+          <strong>Privacy &amp; data requests email:</strong>{' '}
+          <a href="mailto:Ramesh.Darak@gmail.com">Ramesh.Darak@gmail.com</a>
+        </p>
+        <ul className="clean-list">
+          <li>
+            <strong>No selling or ad tracking:</strong> We do <strong>not</strong> sell or share
+            your personal information and do not use advertising or third-party tracking cookies.
+          </li>
+          <li>
+            <strong>Access &amp; deletion:</strong> You can delete your sessions, resumes, or whole
+            account anytime in <strong>Settings</strong>, or email us with any privacy request or
+            grievance.
+          </li>
+        </ul>
+      </section>
+
       <section className="card-muted">
         <p>
-          <strong>Draft note:</strong> Add your contact email before publishing widely.
+          <strong>Last updated:</strong> December 2026. If you have questions about how your data
+          is handled, please email{' '}
+          <a href="mailto:Ramesh.Darak@gmail.com">Ramesh.Darak@gmail.com</a>.
         </p>
       </section>
 
