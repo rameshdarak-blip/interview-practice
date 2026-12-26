@@ -3,6 +3,27 @@ import { SCREENS } from '../data/sampleData.js'
 
 const NAV_GROUPS = ['Start', 'Practice', 'Account']
 
+function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        <path d="M9 10h6" />
+        <path d="M9 13h4" />
+      </svg>
+    </span>
+  )
+}
+
 function NavIcon({ id }) {
   const props = {
     width: 18,
@@ -146,11 +167,9 @@ export default function Layout({
       >
         <header className="landing-header">
           <button type="button" className="brand-btn" onClick={() => handleNavigate('home')}>
-            <span className="brand-mark" aria-hidden="true">
-              IP
-            </span>
-            <span className="brand-title" style={{ fontSize: '1.2rem', fontWeight: 700 }}>
-              Interview Practice
+            <BrandMark />
+            <span className="brand-title">
+              Interview <span className="brand-title-accent">Practice</span>
             </span>
           </button>
 
@@ -241,9 +260,11 @@ export default function Layout({
     >
       <header className="top-header">
         <button type="button" className="brand-btn" onClick={() => handleNavigate('home')}>
-          <span className="brand-mark" aria-hidden="true">IP</span>
+          <BrandMark />
           <span>
-            <span className="brand-title">Interview Practice</span>
+            <span className="brand-title">
+              Interview <span className="brand-title-accent">Practice</span>
+            </span>
             <span className="brand-subtitle">AI coaching workspace</span>
           </span>
         </button>
