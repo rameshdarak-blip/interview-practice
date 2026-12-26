@@ -177,16 +177,6 @@ export default function Layout({
             <button
               type="button"
               className="landing-nav-link hide-mobile"
-              onClick={() => {
-                const el = document.getElementById('features')
-                if (el) el.scrollIntoView({ behavior: 'smooth' })
-              }}
-            >
-              Features
-            </button>
-            <button
-              type="button"
-              className="landing-nav-link hide-mobile"
               onClick={() => handleNavigate('try-one')}
             >
               Try Free
