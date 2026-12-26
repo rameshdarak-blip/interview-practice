@@ -43,7 +43,7 @@ export default function App() {
   }))
   const [tryOneAnswer, setTryOneAnswer] = useState('')
   const [sessionConfig, setSessionConfig] = useState({
-    role: DEFAULT_SETTINGS.targetRole,
+    role: '',
     type: 'mixed',
     difficulty: 'Standard',
   })
