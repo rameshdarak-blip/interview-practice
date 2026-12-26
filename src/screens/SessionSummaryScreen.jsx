@@ -157,13 +157,22 @@ export default function SessionSummaryScreen({
   if (!usingRealSession) {
     return (
       <div>
-        <header className="page-header">
-          <span className="page-eyebrow">Session complete (sample)</span>
-          <h1>Session summary</h1>
-          <p>
-            Sample wrap-up for {sessionConfig.role}. Sign in and open a saved session to see your
-            real averages and questions to retry.
-          </p>
+        <header className="page-header space-between">
+          <div>
+            <span className="page-eyebrow">Session complete (sample)</span>
+            <h1>Session summary</h1>
+            <p>
+              Sample wrap-up{sessionConfig.role ? ` for ${sessionConfig.role}` : ''}. Sign in and
+              open a saved session to see your real averages and questions to retry.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary no-print"
+            onClick={() => window.print()}
+          >
+            Download / Print PDF report
+          </button>
         </header>
 
         <div className="grid-3">
@@ -198,13 +207,20 @@ export default function SessionSummaryScreen({
           </div>
         </section>
 
-        <div className="row-wrap">
+        <div className="row-wrap no-print">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => window.print()}
+          >
+            Download / Print PDF report
+          </button>
           <button type="button" className="btn btn-primary" onClick={onRestart}>
             Start another session
           </button>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-ghost"
             onClick={() => onNavigate('dashboard')}
           >
             Back to Dashboard
