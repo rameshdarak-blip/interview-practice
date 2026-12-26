@@ -1,7 +1,96 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SCREENS } from '../data/sampleData.js'
 
-const NAV_GROUPS = ['Start', 'Practice', 'Account']
+const NAV_GROUPS = ['Start', 'Workspace', 'Account']
+
+function getUserDisplayName(user) {
+  return (
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    user?.user_metadata?.display_name ||
+    user?.email ||
+    'Account'
+  )
+}
+
+function UserMenu({ user, onNavigate, onSignOut }) {
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return undefined
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [open])
+
+  const displayName = getUserDisplayName(user)
+
+  return (
+    <div className="user-menu-wrap" ref={menuRef}>
+      <button
+        type="button"
+        className="user-pill user-pill-btn"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        title={user.email}
+      >
+        <span className="user-pill-name">{displayName}</span>
+        <span aria-hidden="true" style={{ fontSize: '0.7rem', opacity: 0.8 }}>
+          ▾
+        </span>
+      </button>
+
+      {open && (
+        <div className="user-dropdown" role="menu">
+          <div className="user-dropdown-header">
+            <div className="user-dropdown-name">{displayName}</div>
+            <div className="user-dropdown-email">{user.email}</div>
+          </div>
+          <button
+            type="button"
+            className="user-dropdown-item"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onNavigate('dashboard')
+            }}
+          >
+            Dashboard
+          </button>
+          <button
+            type="button"
+            className="user-dropdown-item"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onNavigate('settings')
+            }}
+          >
+            Settings
+          </button>
+          <div className="user-dropdown-divider" />
+          <button
+            type="button"
+            className="user-dropdown-item user-dropdown-danger"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onSignOut()
+            }}
+          >
+            Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 function BrandMark() {
   return (
@@ -186,22 +275,10 @@ export default function Layout({
             </button>
             {user ? (
               <>
-                <span className="user-pill" title={user.email}>
-                  {user.user_metadata?.full_name ||
-                    user.user_metadata?.name ||
-                    user.user_metadata?.display_name ||
-                    user.email}
-                </span>
+                <UserMenu user={user} onNavigate={handleNavigate} onSignOut={onSignOut} />
                 <button
                   type="button"
-                  className="landing-nav-link hide-mobile"
-                  onClick={onSignOut}
-                >
-                  Sign out
-                </button>
-                <button
-                  type="button"
-                  className="landing-nav-cta"
+                  className="landing-nav-cta hide-mobile"
                   onClick={() => handleNavigate('dashboard')}
                 >
                   Dashboard
@@ -264,17 +341,7 @@ export default function Layout({
 
         <div className="header-actions">
           {user && (
-            <>
-              <span className="user-pill" title={user.email}>
-                {user.user_metadata?.full_name ||
-                  user.user_metadata?.name ||
-                  user.user_metadata?.display_name ||
-                  user.email}
-              </span>
-              <button type="button" className="menu-toggle" onClick={onSignOut}>
-                Sign out
-              </button>
-            </>
+            <UserMenu user={user} onNavigate={handleNavigate} onSignOut={onSignOut} />
           )}
           <button
             type="button"

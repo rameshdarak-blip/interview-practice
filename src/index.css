@@ -645,17 +645,114 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.32rem 0.75rem;
+  padding: 0.34rem 0.78rem;
   border-radius: 999px;
   background: var(--accent-teal-soft);
   color: var(--accent-teal);
-  border: 1px solid rgba(13, 148, 136, 0.2);
+  border: 1px solid rgba(13, 148, 136, 0.24);
   font-size: 0.82rem;
   font-weight: 700;
-  max-width: 190px;
+  max-width: 210px;
+  white-space: nowrap;
+}
+
+.user-pill-btn {
+  cursor: pointer;
+  transition: filter 0.15s, box-shadow 0.15s;
+}
+
+.user-pill-btn:hover {
+  filter: brightness(0.97);
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.18);
+}
+
+.user-pill-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.user-menu-wrap {
+  position: relative;
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  min-width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.4rem;
+  box-shadow: 0 12px 32px rgba(28, 25, 23, 0.14);
+  z-index: 60;
+}
+
+.user-dropdown-header {
+  padding: 0.55rem 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.3rem;
+}
+
+.user-dropdown-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.user-dropdown-email {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-dropdown-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 0.52rem 0.7rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.user-dropdown-item:hover {
+  background: var(--surface-muted);
+}
+
+.user-dropdown-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0.3rem 0;
+}
+
+.user-dropdown-danger {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.user-dropdown-danger:hover {
+  background: #fef2f2;
+}
+
+.app-dark .user-dropdown {
+  background: #181c38;
+  border-color: var(--border);
+}
+
+.app-dark .user-dropdown-danger {
+  color: #fca5a5;
+}
+
+.app-dark .user-dropdown-danger:hover {
+  background: rgba(220, 38, 38, 0.2);
 }
 
 .menu-toggle {

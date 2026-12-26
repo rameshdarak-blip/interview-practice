@@ -47,6 +47,8 @@ export default function DashboardScreen({
   const [trendPoints, setTrendPoints] = useState([])
 
   const greetingName =
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
     user?.user_metadata?.display_name ||
     (user?.email ? user.email.split('@')[0] : null) ||
     settings.displayName.split(' ')[0]
