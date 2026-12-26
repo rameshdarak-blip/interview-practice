@@ -7,8 +7,8 @@ function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
       <svg
-        width="18"
-        height="18"
+        width="21"
+        height="21"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -168,8 +168,11 @@ export default function Layout({
         <header className="landing-header">
           <button type="button" className="brand-btn" onClick={() => handleNavigate('home')}>
             <BrandMark />
-            <span className="brand-title">
-              Interview <span className="brand-title-accent">Practice</span>
+            <span>
+              <span className="brand-title">
+                Interview <span className="brand-title-accent">Practice</span>
+              </span>
+              <span className="brand-subtitle">AI Interview Coach</span>
             </span>
           </button>
 
@@ -255,7 +258,7 @@ export default function Layout({
             <span className="brand-title">
               Interview <span className="brand-title-accent">Practice</span>
             </span>
-            <span className="brand-subtitle">AI coaching workspace</span>
+            <span className="brand-subtitle">AI Interview Coach</span>
           </span>
         </button>
 
