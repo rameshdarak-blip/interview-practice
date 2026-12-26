@@ -371,7 +371,7 @@ export default function NewSessionScreen({
                   ? 'Reading text from your resume...'
                   : selectedFileName
                     ? `Selected: ${selectedFileName}`
-                    : 'Stored in a private folder only your account can access.'}
+                    : 'Stored privately for your account only. Please do not include ID numbers, bank details, or medical info.'}
             </div>
           </div>
         </div>

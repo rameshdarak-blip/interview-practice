@@ -120,6 +120,32 @@ export default function PrivacyScreen({ onNavigate }) {
         </ul>
       </section>
 
+      <section className="card">
+        <h2>6. Terms of Use &amp; AI Notice</h2>
+        <ul className="clean-list">
+          <li>
+            <strong>18+ &amp; lawful use:</strong> By creating an account, you confirm you are at
+            least 18 years old and agree to use Interview Practice lawfully for personal interview
+            preparation.
+          </li>
+          <li>
+            <strong>Avoid unnecessary sensitive info:</strong> Please do <strong>not</strong> upload
+            government ID numbers, bank details, passwords, or medical records inside your resume or
+            answers.
+          </li>
+          <li>
+            <strong>Essential storage only:</strong> We use only essential browser storage to keep
+            you signed in, save temporary drafts on your device, and remember your dark-mode choice.
+            We do <strong>not</strong> use advertising or third-party tracking cookies.
+          </li>
+          <li>
+            <strong>AI practice guidance only:</strong> AI-generated questions, scores, and
+            feedback can occasionally be imperfect and are provided solely as coaching guidance —
+            never as a guarantee of interview or hiring outcomes.
+          </li>
+        </ul>
+      </section>
+
       <section className="card-muted">
         <p>
           <strong>Last updated:</strong> December 2026. If you have questions about how your data
