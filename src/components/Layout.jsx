@@ -173,13 +173,28 @@ export default function Layout({
               Try Free
             </button>
             {user ? (
-              <button
-                type="button"
-                className="landing-nav-cta"
-                onClick={() => handleNavigate('dashboard')}
-              >
-                Dashboard
-              </button>
+              <>
+                <span className="user-pill" title={user.email}>
+                  {user.user_metadata?.full_name ||
+                    user.user_metadata?.name ||
+                    user.user_metadata?.display_name ||
+                    user.email}
+                </span>
+                <button
+                  type="button"
+                  className="landing-nav-link hide-mobile"
+                  onClick={onSignOut}
+                >
+                  Sign out
+                </button>
+                <button
+                  type="button"
+                  className="landing-nav-cta"
+                  onClick={() => handleNavigate('dashboard')}
+                >
+                  Dashboard
+                </button>
+              </>
             ) : (
               <>
                 <button
@@ -237,7 +252,10 @@ export default function Layout({
           {user && (
             <>
               <span className="user-pill" title={user.email}>
-                {user.user_metadata?.display_name || user.email}
+                {user.user_metadata?.full_name ||
+                  user.user_metadata?.name ||
+                  user.user_metadata?.display_name ||
+                  user.email}
               </span>
               <button type="button" className="menu-toggle" onClick={onSignOut}>
                 Sign out

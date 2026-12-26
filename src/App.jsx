@@ -191,7 +191,7 @@ export default function App() {
   const renderScreen = () => {
     switch (currentScreen) {
       case 'home':
-        return <HomeScreen onNavigate={navigate} />
+        return <HomeScreen onNavigate={navigate} user={user} />
       case 'try-one':
         return (
           <TryOneScreen
@@ -287,7 +287,7 @@ export default function App() {
       case 'privacy':
         return <PrivacyScreen onNavigate={navigate} />
       default:
-        return <HomeScreen onNavigate={navigate} />
+        return <HomeScreen onNavigate={navigate} user={user} />
     }
   }
 

@@ -104,7 +104,7 @@ const FEATURES = [
   },
 ]
 
-export default function HomeScreen({ onNavigate }) {
+export default function HomeScreen({ onNavigate, user }) {
   return (
     <div>
       <section className="landing-hero">
@@ -148,9 +148,9 @@ export default function HomeScreen({ onNavigate }) {
           <button
             type="button"
             className="landing-btn-secondary"
-            onClick={() => onNavigate('sign-in')}
+            onClick={() => onNavigate(user ? 'dashboard' : 'sign-in')}
           >
-            Sign In
+            {user ? 'Go to Dashboard' : 'Sign In'}
           </button>
         </div>
 
