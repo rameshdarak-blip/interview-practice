@@ -24,6 +24,14 @@ function GoogleIcon() {
   )
 }
 
+function formatAuthError(rawMessage) {
+  const msg = String(rawMessage || '')
+  if (/email rate limit/i.test(msg)) {
+    return 'Too many confirmation emails were sent this hour. Please click “Continue with Google” above for instant sign-in, or try email again in a little while.'
+  }
+  return msg
+}
+
 export default function SignInScreen({
   onNavigate,
   user,
@@ -103,7 +111,7 @@ export default function SignInScreen({
     setBusy(false)
 
     if (signUpError) {
-      setError(signUpError.message)
+      setError(formatAuthError(signUpError.message))
       return
     }
 
@@ -132,7 +140,7 @@ export default function SignInScreen({
     setBusy(false)
 
     if (resetError) {
-      setError(resetError.message)
+      setError(formatAuthError(resetError.message))
       return
     }
     setMessage('If an account exists for that email, a password reset link is on its way.')
