@@ -280,7 +280,13 @@ export default function NewSessionScreen({
           <textarea
             id="resume-text"
             className="textarea"
-            placeholder="Your extracted resume text will appear here. You can edit it or paste your resume directly."
+            style={{
+              minHeight: '280px',
+              lineHeight: 1.65,
+              fontSize: '0.94rem',
+              whiteSpace: 'pre-wrap',
+            }}
+            placeholder="Your extracted resume text will appear here with line breaks and bullet points preserved. You can edit it or paste your resume directly."
             value={resumeText}
             onChange={(e) => setResumeText(e.target.value)}
             disabled={busy}
